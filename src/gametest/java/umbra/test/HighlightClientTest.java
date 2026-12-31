@@ -316,7 +316,7 @@ public class HighlightClientTest implements FabricClientGameTest {
 	}
 
 	private static int enabledCount(ClientGameTestContext context) {
-		return context.<Integer, RuntimeException>computeOnClient(client -> (int) Arrays.stream(Feature.values()).filter(feature -> feature != Feature.NAMES && feature != Feature.AUTO_OPEN && feature.enabled()).count());
+		return context.<Integer, RuntimeException>computeOnClient(client -> (int) Arrays.stream(Feature.values()).filter(feature -> feature != Feature.NAMES && feature != Feature.AUTO_OPEN && feature != Feature.SHULKER_INFO && feature.enabled()).count());
 	}
 
 	private static boolean isAir(ClientGameTestContext context, BlockPos pos) {

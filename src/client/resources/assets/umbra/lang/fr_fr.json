@@ -30,7 +30,7 @@
 	"category.umbra.info": "Infos",
 	"category.umbra.misc": "Divers",
 	"feature.umbra.ground_items": "Items au sol",
-	"feature.umbra.container_info": "Contenu",
+	"feature.umbra.container_info": "Coffres & co",
 	"feature.umbra.villager_info": "Villageois",
 	"feature.umbra.entity_health": "Vie",
 	"feature.umbra.fullbright": "Fullbright",
@@ -45,5 +45,6 @@
 	"info.umbra.villager": "%s - %s (niv. %s)",
 	"feature.umbra.auto_open": "Ouverture auto",
 	"info.umbra.come_closer": "Approche-toi ou ouvre-le",
-	"feature.umbra.no_darkness": "No Darkness"
+	"feature.umbra.no_darkness": "No Darkness",
+	"feature.umbra.shulker_info": "Shulkers"
 }

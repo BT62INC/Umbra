@@ -25,7 +25,9 @@ public enum Feature {
 	/** On by default: switching it off hides tracker labels, and the names the game shows above players. */
 	NAMES("names", () -> Items.NAME_TAG),
 	/** What is in the storage under the crosshair. */
-	CONTAINER_INFO("container_info", () -> Items.SHULKER_BOX),
+	CONTAINER_INFO("container_info", () -> Items.CHEST),
+	/** Content of shulker boxes in their tooltip, in any inventory. On by default. */
+	SHULKER_INFO("shulker_info", () -> Items.SHULKER_BOX),
 	/** On by default, but only acts while CONTAINER_INFO is on. */
 	AUTO_OPEN("auto_open", () -> Items.TRIPWIRE_HOOK),
 	VILLAGER_INFO("villager_info", () -> Items.EMERALD),
@@ -36,7 +38,7 @@ public enum Feature {
 	/** Hides the darkness effect of wardens and sculk shriekers. */
 	NO_DARKNESS("no_darkness", () -> Items.ECHO_SHARD);
 
-	private static final EnumSet<Feature> ENABLED = EnumSet.of(NAMES, AUTO_OPEN);
+	private static final EnumSet<Feature> ENABLED = EnumSet.of(NAMES, AUTO_OPEN, SHULKER_INFO);
 
 	private final String id;
 	private final Supplier<ItemLike> icon;
@@ -47,7 +49,7 @@ public enum Feature {
 	}
 
 	boolean onByDefault() {
-		return this == NAMES || this == AUTO_OPEN;
+		return this == NAMES || this == AUTO_OPEN || this == SHULKER_INFO;
 	}
 
 	public Component label() {

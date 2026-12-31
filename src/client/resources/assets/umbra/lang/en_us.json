@@ -30,7 +30,7 @@
 	"category.umbra.info": "Info",
 	"category.umbra.misc": "Misc",
 	"feature.umbra.ground_items": "Ground items",
-	"feature.umbra.container_info": "Contents",
+	"feature.umbra.container_info": "Storages",
 	"feature.umbra.villager_info": "Villagers",
 	"feature.umbra.entity_health": "Health",
 	"feature.umbra.fullbright": "Fullbright",
@@ -45,5 +45,6 @@
 	"info.umbra.villager": "%s - %s (lvl %s)",
 	"feature.umbra.auto_open": "Auto open",
 	"info.umbra.come_closer": "Come closer or open it",
-	"feature.umbra.no_darkness": "No Darkness"
+	"feature.umbra.no_darkness": "No Darkness",
+	"feature.umbra.shulker_info": "Shulkers"
 }

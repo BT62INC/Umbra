@@ -15,7 +15,7 @@ Clique au centre (ou clic droit) pour revenir. Relâche H pour fermer ; si tu vi
 
 ## Toutes les options, et où elles sont
 
-Tout est éteint au lancement, sauf « Pseudos » et « Ouverture auto » (qui ne sert que si « Contenu » est activé).
+Tout est éteint au lancement, sauf « Pseudos », « Shulkers » et « Ouverture auto » (qui ne sert que si « Coffres & co » est activé).
 
 ### H > Grottes
 
@@ -48,12 +48,13 @@ Tout est éteint au lancement, sauf « Pseudos » et « Ouverture auto » (qui n
 
 | Option | Effet |
 | --- | --- |
-| **Contenu** | vise un coffre, une shulker box, un tonneau, un entonnoir, un four, un ender chest, un minecart de stockage… (jusqu'à 24 blocs) : son contenu s'affiche à côté du viseur |
-| **Ouverture auto** | pour « Contenu » en multi, activé de base : le mod ouvre et referme tout seul ce que tu vises à portée de main, sans afficher l'écran |
+| **Coffres & co** | vise un coffre, une shulker box, un tonneau, un entonnoir, un four, un ender chest, un minecart de stockage… (jusqu'à 24 blocs) : son contenu s'affiche à côté du viseur |
+| **Ouverture auto** | pour « Coffres & co » en multi, activé de base : le mod ouvre et referme tout seul ce que tu vises à portée de main, sans afficher l'écran |
+| **Shulkers** | activé de base : dans l'inventaire, un coffre, etc., passe la souris sur une shulker box et ses items s'affichent en grille. Indépendant de « Coffres & co » |
 | **Villageois** | vise un villageois : métier, niveau, échanges avec les prix, enchantement des livres et stock restant. Marche aussi avec le marchand ambulant |
 | **Vie** | vie des mobs et joueurs au-dessus de leur tête, du vert au rouge, à moins de 24 blocs et en vue (ou suivis par le Tracker) |
 
-En solo, « Contenu » et « Villageois » marchent de loin et sont toujours à jour. **En multi, le serveur n'envoie le contenu d'un coffre que si on l'ouvre** :
+En solo, « Coffres & co » et « Villageois » marchent de loin et sont toujours à jour. **En multi, le serveur n'envoie le contenu d'un coffre que si on l'ouvre** :
 
 - « Ouverture auto » le fait à ta place, à portée de main (environ 4 blocs), puis Umbra s'en souvient jusqu'à ta déconnexion, même de plus loin.
 - Le serveur et les autres joueurs peuvent le remarquer : le coffre s'ouvre et se referme vraiment. Désactive l'option si tu ne veux pas.
@@ -73,7 +74,6 @@ En solo, « Contenu » et « Villageois » marchent de loin et sont toujours à 
 
 | Quoi | Où |
 | --- | --- |
-| **Contenu des shulker box** | dans l'inventaire, un coffre, etc. : passe la souris sur la shulker box, ses items s'affichent en grille. Toujours actif |
 | **Changer la touche H** | Options > Contrôles > Assignation des touches > Umbra |
 | **Mise à jour** | automatique : au lancement, Umbra demande à GitHub s'il existe une version plus récente et te prévient en jeu avec un lien. Rien n'est téléchargé tout seul |
 
