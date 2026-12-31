@@ -115,3 +115,10 @@ java {
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21
 }
+
+// The license goes with the mod.
+tasks.named("jar") {
+	from("LICENSE") {
+		rename { "LICENSE_umbra" }
+	}
+}

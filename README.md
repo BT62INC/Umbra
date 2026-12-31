@@ -180,3 +180,7 @@ Il faut un JDK 25 (pour Gradle/Loom) et un JDK 21 (pour le mod), et un dossier a
     .\gradlew.bat build
 
 Le jar sort dans `build/libs`. Tests dans un vrai client : `runClientGameTest`, `runClientGameTestNatural`, `runProductionClientGameTest` (ajouter `-PavecSodium` pour lancer avec Sodium).
+
+## Licence
+
+Copyright (C) 2026 BT62INC. Umbra est sous licence [GNU GPL 3.0](LICENSE) : tu peux l'utiliser, le modifier et le republier, à condition de garder la mention de l'auteur, de fournir le code source et de rester sous la même licence. Fourni sans aucune garantie.

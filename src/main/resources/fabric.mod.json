@@ -4,7 +4,7 @@
 	"version": "${version}",
 	"name": "Umbra",
 	"description": "Client-side radial menu: sculk, caves, containers, minecarts and players through walls, X-Ray and freecam. Loaded chunks only.",
-	"license": "CC0-1.0",
+	"license": "GPL-3.0-only",
 	"icon": "assets/umbra/icon.png",
 	"environment": "client",
 	"entrypoints": {
