@@ -27,6 +27,8 @@ enum Palette {
 	FRIENDLY_MOBS(0xB6FF3D, false),
 	SPAWN_ALWAYS(0xFF3030, false),
 	SPAWN_NIGHT(0xFFE040, false),
+	TARGETING(0xFF00C8, false),
+	BEACONS(0x60E8FF, false),
 	EXPLOSIONS(0xFF5020, false),
 	SEARCH(0xFF50A0, false),
 	BASES(0xFFD000, false),

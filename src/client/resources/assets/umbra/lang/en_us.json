@@ -178,5 +178,14 @@
 	"structure.umbra.fortress": "Nether fortress",
 	"structure.umbra.bastion": "Bastion",
 	"structure.umbra.end_city": "End city",
-	"structure.umbra.dungeon": "Dungeon"
+	"structure.umbra.dungeon": "Dungeon",
+	"feature.umbra.beacons": "Beacon range",
+	"feature.umbra.targeting": "Mobs after you",
+	"feature.umbra.creeper_alert": "Creeper alert",
+	"category.umbra.alerts": "Alerts",
+	"color.umbra.targeting": "Mobs after you",
+	"color.umbra.beacons": "Beacon range",
+	"distance.umbra.creeper_alert": "Creeper alert",
+	"toast.umbra.creeper": "Creeper!",
+	"toast.umbra.creeper.distance": "%s m away"
 }

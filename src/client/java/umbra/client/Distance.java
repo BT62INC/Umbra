@@ -13,6 +13,7 @@ enum Distance {
 	/** At its maximum there is no limit but the one of the server. */
 	TRACKER(16, 128, 8, 128),
 	PLAYER_ALERT(16, 128, 8, 64),
+	CREEPER_ALERT(6, 32, 2, 12),
 	ITEM_NAMES(8, 64, 4, 32),
 	LOOK(4, 48, 4, 24),
 	HEALTH(8, 64, 4, 24);

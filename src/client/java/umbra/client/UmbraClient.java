@@ -67,6 +67,9 @@ public final class UmbraClient implements ClientModInitializer {
 			EnderChestMemory.tick(client);
 			BaseFinder.tick(client);
 			PlayerAlert.tick(client);
+			CreeperAlert.tick(client);
+			MobTargets.tick(client);
+			Beacons.tick(client);
 			Trail.tick(client);
 			tracker.tick(client.level);
 		});

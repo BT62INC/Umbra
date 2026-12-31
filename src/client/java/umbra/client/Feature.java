@@ -19,6 +19,7 @@ public enum Feature {
 	SPAWNERS("spawners", () -> Items.SPAWNER),
 	PORTALS("portals", () -> Items.OBSIDIAN),
 	CROPS("crops", () -> Items.CARROT),
+	BEACONS("beacons", () -> Items.BEACON),
 	/** On by default: nothing is shown until blocks are chosen in the panel. */
 	BLOCK_SEARCH("block_search", () -> Items.AMETHYST_CLUSTER),
 	BASE_FINDER("base_finder", () -> Items.ELYTRA),
@@ -37,6 +38,9 @@ public enum Feature {
 	EXPLOSIONS("explosions", () -> Items.TNT),
 	/** Sound and message when a player who is not a friend comes close. */
 	PLAYER_ALERT("player_alert", () -> Items.BELL),
+	/** Another colour for the mobs that are after the player. */
+	TARGETING("targeting", () -> Items.TARGET),
+	CREEPER_ALERT("creeper_alert", () -> Items.CREEPER_HEAD),
 	/** What is in the storage under the crosshair. */
 	CONTAINER_INFO("container_info", () -> Items.CHEST),
 	/** Content of shulker boxes in their tooltip, in any inventory. On by default. */

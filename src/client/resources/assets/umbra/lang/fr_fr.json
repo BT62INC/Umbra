@@ -178,5 +178,14 @@
 	"structure.umbra.fortress": "Forteresse du Nether",
 	"structure.umbra.bastion": "Bastion",
 	"structure.umbra.end_city": "Cité de l'End",
-	"structure.umbra.dungeon": "Donjon"
+	"structure.umbra.dungeon": "Donjon",
+	"feature.umbra.beacons": "Portée balises",
+	"feature.umbra.targeting": "Mobs qui te visent",
+	"feature.umbra.creeper_alert": "Alerte creeper",
+	"category.umbra.alerts": "Alertes",
+	"color.umbra.targeting": "Mobs qui te visent",
+	"color.umbra.beacons": "Portée balises",
+	"distance.umbra.creeper_alert": "Alerte creeper",
+	"toast.umbra.creeper": "Creeper !",
+	"toast.umbra.creeper.distance": "à %s m de toi"
 }

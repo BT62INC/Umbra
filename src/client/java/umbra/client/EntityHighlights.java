@@ -41,7 +41,7 @@ final class EntityHighlights {
 
 		float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 
-		if (!Feature.MINECARTS.enabled() && !Feature.GROUND_ITEMS.enabled() && !isTracking()) {
+		if (!Feature.MINECARTS.enabled() && !Feature.GROUND_ITEMS.enabled() && !Feature.TARGETING.enabled() && !isTracking()) {
 			return;
 		}
 
@@ -54,6 +54,8 @@ final class EntityHighlights {
 				Vec3 center = addBox(entity, partialTick, camera, quads, lines, color).getCenter();
 				lines.add(0, forward.x(), forward.y(), forward.z(), 0, 0, 0, color, 0xC0);
 				lines.add(0, (float) center.x, (float) center.y, (float) center.z, 0, 0, 0, color, 0xC0);
+			} else if (MobTargets.isHunting(entity) && entity.isAlive()) {
+				addBox(entity, partialTick, camera, quads, lines, Palette.TARGETING.rgb());
 			} else if (Feature.MINECARTS.enabled() && entity instanceof AbstractMinecart) {
 				addBox(entity, partialTick, camera, quads, lines, Palette.MINECARTS.rgb());
 			} else if (Feature.GROUND_ITEMS.enabled() && entity instanceof ItemEntity item && Filters.shows(item.getItem().getItem())) {
@@ -77,12 +79,16 @@ final class EntityHighlights {
 		if (entity instanceof Player player) {
 			return Feature.PLAYERS.enabled() && player != client.player && !player.isSpectator() ? OPAQUE | Palette.PLAYERS.rgb() : 0;
 		} else if (entity instanceof Enemy) {
-			return Feature.HOSTILE_MOBS.enabled() && entity.isAlive() && Filters.shows(entity.getType()) ? OPAQUE | Palette.HOSTILE_MOBS.rgb() : 0;
+			return Feature.HOSTILE_MOBS.enabled() && entity.isAlive() && Filters.shows(entity.getType()) ? mobColor(entity, Palette.HOSTILE_MOBS) : 0;
 		} else if (entity instanceof Mob) {
-			return Feature.FRIENDLY_MOBS.enabled() && entity.isAlive() && Filters.shows(entity.getType()) ? OPAQUE | Palette.FRIENDLY_MOBS.rgb() : 0;
+			return Feature.FRIENDLY_MOBS.enabled() && entity.isAlive() && Filters.shows(entity.getType()) ? mobColor(entity, Palette.FRIENDLY_MOBS) : 0;
 		}
 
 		return 0;
+	}
+
+	private static int mobColor(Entity entity, Palette usual) {
+		return OPAQUE | (MobTargets.isHunting(entity) ? Palette.TARGETING : usual).rgb();
 	}
 
 	static AABB addBox(Entity entity, float partialTick, Vec3 camera, RegionMesh.Vertices quads, RegionMesh.Vertices lines, int color) {

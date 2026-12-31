@@ -43,6 +43,7 @@ Les couleurs et les distances indiquées sont celles de base, tout se règle dan
 | **Cultures mûres** | ce qui est prêt à récolter, en vert : blé, carottes, patates, betteraves, verrues du Nether, cacao, baies sucrées, plantes carnivores, melons et citrouilles |
 | **Blocs cherchés** | allume ou éteint les blocs choisis dans Panneau complet > Blocs |
 | **Base finder** | cherche les bases souterraines pendant que tu voyages (voir plus bas) |
+| **Portée balises** | la zone où chaque balise donne ses effets, selon la taille de sa pyramide, avec la limite tracée à la hauteur de tes pieds. Affichée même si aucun effet n'est choisi |
 
 ### H > Butin
 
@@ -63,6 +64,13 @@ Les couleurs et les distances indiquées sont celles de base, tout se règle dan
 | **Mobs amicaux** | pareil, en vert (les neutres comme les loups aussi) |
 | **Pseudos** | activé de base ; désactivé, cache les noms du tracker et les pseudos affichés par le jeu |
 | **Invisibles** | les joueurs et mobs invisibles apparaissent en transparence (pas les porte-armures) |
+
+### H > Alertes
+
+| Option | Effet |
+| --- | --- |
+| **Mobs qui te visent** | les mobs qui t'attaquent passent en rose vif, à moins de 64 blocs, même si le Tracker est éteint. Exact en solo. En multi c'est une estimation : le serveur ne dit pas qui est visé, et ne dit rien du tout pour certains mobs (slimes, phantoms, blazes…) |
+| **Alerte creeper** | deux notes quand un creeper en vue arrive à moins de 12 blocs (réglable), même dans ton dos, puis une alarme de plus en plus rapide s'il va exploser |
 | **Explosions** | TNT allumée et creepers qui gonflent : compte à rebours, zone de dégâts, et alerte sous le viseur si tu es dedans |
 | **Alerte joueur** | un son et un message avec le pseudo quand un joueur arrive à moins de 64 blocs (réglable). Il est signalé à nouveau s'il revient après 30 secondes. Tes amis sont ignorés |
 
@@ -131,7 +139,7 @@ Tout est gardé après la déconnexion, séparément pour chaque monde et chaque
 | **Items au sol** | choisis les items montrés par « Items au sol ». « Précieux » ajoute d'un coup diamant, netherite, élytres, totems… Rien de choisi = tous |
 | **Amis** | les joueurs ignorés par « Alerte joueur » : clique sur un joueur connecté, ou tape un pseudo puis « Ajouter » |
 | **Couleurs** | la couleur de chaque surlignage : 16 couleurs toutes prêtes ou un code comme `#FF8800` |
-| **Distances** | portée des grottes (2 à 10 chunks), des zones de spawn (8 à 32 blocs), du Tracker, de l'alerte joueur, des noms d'items au sol, de « Coffres & co » / « Villageois » et de la vie. Plus de chunks de grottes = plus de calcul |
+| **Distances** | portée des grottes (2 à 10 chunks), des zones de spawn (8 à 32 blocs), du Tracker, des alertes joueur et creeper, des noms d'items au sol, de « Coffres & co » / « Villageois » et de la vie. Plus de chunks de grottes = plus de calcul |
 
 En solo, la recherche lit tous les stockages et villageois chargés autour de toi. En multi, seulement les stockages que tu as déjà ouverts ou vus avec « Coffres & co », et les villageois que tu as ouverts, jusqu'à ta déconnexion. Les coffres dont le butin n'est pas encore généré, les ender chests et les minecarts ne sont pas cherchés.
 
