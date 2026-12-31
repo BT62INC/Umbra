@@ -1,6 +1,8 @@
 package umbra.client;
 
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
@@ -65,6 +67,10 @@ public enum Feature {
 	private static final EnumSet<Feature> DEFAULTS = EnumSet.of(NAMES, AUTO_OPEN, SHULKER_INFO, ENDER_CHEST_INFO, BLOCK_SEARCH);
 	private static final EnumSet<Feature> ENABLED = EnumSet.copyOf(DEFAULTS);
 
+	static final int MAX_FAVORITES = 10;
+	/** In the order they were chosen. */
+	static final Set<Feature> FAVORITES = new LinkedHashSet<>();
+
 	private final String id;
 	private final Supplier<ItemLike> icon;
 
@@ -83,6 +89,13 @@ public enum Feature {
 
 	public Component label() {
 		return Component.translatable("feature.umbra." + id);
+	}
+
+	/** Does nothing when there is no more room in the ring. */
+	void toggleFavorite() {
+		if (FAVORITES.remove(this) || FAVORITES.size() < MAX_FAVORITES && FAVORITES.add(this)) {
+			Settings.save();
+		}
 	}
 
 	/** One sentence. */

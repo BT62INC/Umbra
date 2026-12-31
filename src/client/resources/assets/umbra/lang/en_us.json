@@ -47,7 +47,6 @@
 	"info.umbra.come_closer": "Come closer or open it",
 	"feature.umbra.no_darkness": "No Darkness",
 	"feature.umbra.shulker_info": "Shulkers",
-	"key.umbra.panel": "Options panel",
 	"category.umbra.world": "World",
 	"feature.umbra.warden_bubble": "Warden bubble",
 	"feature.umbra.spawn_zones": "Spawn zones",
@@ -232,5 +231,12 @@
 	"feature.umbra.trail.info": "A line shows the way you came.",
 	"menu.umbra.options.hint": "Search an option...",
 	"menu.umbra.search.players.hint": "netherite, totem, mending...",
-	"menu.umbra.search.players.help": "Type an item or an enchantment: nearby players wearing or holding it light up. Use commas to search several. Their inventory cannot be seen."
+	"menu.umbra.search.players.help": "Type an item or an enchantment: nearby players wearing or holding it light up. Use commas to search several. Their inventory cannot be seen.",
+	"key.umbra.full_panel": "Options panel",
+	"key.umbra.favorites": "Favorites radial menu (hold)",
+	"menu.umbra.favorites.hint": "Your favorites. To change them, right-click an option in the panel",
+	"menu.umbra.favorites.add": "Right-click: add to favorites (%s/%s)",
+	"menu.umbra.favorites.remove": "Right-click: remove from favorites",
+	"toast.umbra.no_favorites": "No favorites",
+	"toast.umbra.no_favorites.help": "Right-click an option"
 }

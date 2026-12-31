@@ -47,7 +47,6 @@
 	"info.umbra.come_closer": "Geh näher ran oder öffne es",
 	"feature.umbra.no_darkness": "No Darkness",
 	"feature.umbra.shulker_info": "Shulker",
-	"key.umbra.panel": "Optionsfenster",
 	"category.umbra.world": "Welt",
 	"feature.umbra.warden_bubble": "Warden-Blase",
 	"feature.umbra.spawn_zones": "Spawnzonen",
@@ -232,5 +231,12 @@
 	"feature.umbra.trail.info": "Eine Linie zeigt deinen zurückgelegten Weg.",
 	"menu.umbra.options.hint": "Option suchen...",
 	"menu.umbra.search.players.hint": "Netherit, Totem, Reparatur...",
-	"menu.umbra.search.players.help": "Gib ein Item oder eine Verzauberung ein: Spieler in der Nähe, die es tragen oder halten, leuchten auf. Mehrere mit Kommas trennen. Ihr Inventar ist nicht sichtbar."
+	"menu.umbra.search.players.help": "Gib ein Item oder eine Verzauberung ein: Spieler in der Nähe, die es tragen oder halten, leuchten auf. Mehrere mit Kommas trennen. Ihr Inventar ist nicht sichtbar.",
+	"key.umbra.full_panel": "Optionsfenster",
+	"key.umbra.favorites": "Favoriten-Radialmenü (halten)",
+	"menu.umbra.favorites.hint": "Deine Favoriten. Zum Ändern: Rechtsklick auf eine Option im Fenster",
+	"menu.umbra.favorites.add": "Rechtsklick: zu Favoriten (%s/%s)",
+	"menu.umbra.favorites.remove": "Rechtsklick: aus Favoriten entfernen",
+	"toast.umbra.no_favorites": "Keine Favoriten",
+	"toast.umbra.no_favorites.help": "Rechtsklick: Option"
 }

@@ -10,13 +10,21 @@ Mod Fabric côté client pour Minecraft 1.21.11 : un menu rond pour voir les gro
 
 ## Utilisation
 
+| Touche de base | Ouvre |
+| --- | --- |
+| **H** (maintenir) | le menu rond, avec toutes les options par catégorie |
+| **J** | le Panneau complet |
+| **K** (maintenir) | un menu rond avec seulement tes favoris |
+
+Pour choisir tes favoris (10 au maximum) : dans le Panneau complet, onglet Options, clic droit sur une option. Une étoile apparaît dessus.
+
 Maintiens **H** : un menu rond s'ouvre. Clique sur une catégorie pour l'ouvrir, puis sur une option pour l'activer ou la désactiver.
 Clique au centre (ou clic droit) pour revenir. Relâche H pour fermer ; si tu vises une option sans avoir cliqué, relâcher la choisit.
 
 Sous le menu rond, deux boutons :
 
 - **Panneau complet** : ouvre la deuxième interface, qui reste ouverte sans tenir la touche (Échap pour fermer). Onze onglets, décrits plus bas : options, recherche, blocs, bases, blocs X-Ray, mobs suivis, items au sol, amis, couleurs, distances et langue.
-- **Tout réinitialiser** : remet tout comme à l'installation : options, blocs cherchés, blocs X-Ray, filtres, amis, couleurs, distances et langue (pas la liste des bases). Il faut cliquer deux fois.
+- **Tout réinitialiser** : remet tout comme à l'installation : options, blocs cherchés, blocs X-Ray, filtres, amis, favoris, couleurs, distances et langue (pas la liste des bases). Il faut cliquer deux fois.
 
 Tes choix sont gardés d'une partie à l'autre, dans `config/umbra.json` (sauf Freecam et la recherche en cours).
 
@@ -149,8 +157,7 @@ En solo, la recherche lit tous les stockages et villageois chargés autour de to
 
 | Quoi | Où |
 | --- | --- |
-| **Changer la touche H** | Options > Contrôles > Assignation des touches > Umbra |
-| **Touche directe pour le panneau** | au même endroit, « Panneau d'options » (aucune touche de base) |
+| **Changer les touches H, J et K** | Options > Contrôles > Assignation des touches > Umbra |
 | **Mise à jour** | automatique : au lancement, Umbra demande à GitHub s'il existe une version plus récente et te prévient en jeu avec un lien. Rien n'est téléchargé tout seul |
 
 ## Installer

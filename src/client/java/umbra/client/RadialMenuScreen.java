@@ -8,6 +8,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -71,9 +72,13 @@ public final class RadialMenuScreen extends Screen {
 		}
 	}
 
+	/** Holding it keeps the menu open. */
+	private final KeyMapping key;
+	/** Only the favorite options, on a single page. */
+	private final boolean favorites;
 	/** Null on the first page. */
 	private @Nullable Category page;
-	private List<Entry> entries = entriesOf(null);
+	private List<Entry> entries;
 	private @Nullable DynamicTexture texture;
 	/** Entry index + 1 for each texture pixel, 0 outside the ring. */
 	private byte[] entryOfPixel = new byte[0];
@@ -89,7 +94,15 @@ public final class RadialMenuScreen extends Screen {
 	private boolean resetArmed;
 
 	public RadialMenuScreen() {
+		this(UmbraClient.MENU, false);
+	}
+
+	/** There must be at least one favorite to show them. */
+	RadialMenuScreen(KeyMapping key, boolean favorites) {
 		super(Component.translatable("menu.umbra.title"));
+		this.key = key;
+		this.favorites = favorites;
+		entries = favorites ? Feature.FAVORITES.stream().map(feature -> new Entry(null, feature)).toList() : entriesOf(null);
 	}
 
 	/** Entries of a page, clockwise from the top. */
@@ -228,14 +241,14 @@ public final class RadialMenuScreen extends Screen {
 
 		// What the option under the mouse does, or how to use the menu.
 		Feature described = hovered >= 0 ? entries.get(hovered).feature() : null;
-		var hint = font.split(described != null ? described.description() : Component.translatable("menu.umbra.hint"), Math.min(width - 10, 320));
+		var hint = font.split(described != null ? described.description() : Component.translatable(favorites ? "menu.umbra.favorites.hint" : "menu.umbra.hint"), Math.min(width - 10, 320));
 		int hintY = Math.max(2, centerY - OUTER_RADIUS - 4 - 10 * hint.size());
 
 		for (int i = 0; i < hint.size(); i++) {
 			graphics.drawCenteredString(font, hint.get(i), centerX, hintY + i * 10, 0xFFD0D0D0);
 		}
 
-		if (page == null) {
+		if (page == null && !favorites) {
 			for (Button button : Button.values()) {
 				boolean aimed = button == hoveredButton;
 				int x = buttonX(button);
@@ -266,7 +279,7 @@ public final class RadialMenuScreen extends Screen {
 	}
 
 	private @Nullable Button buttonAt(double mouseX, double mouseY) {
-		if (page == null && mouseY >= buttonY() && mouseY < buttonY() + BUTTON_HEIGHT) {
+		if (page == null && !favorites && mouseY >= buttonY() && mouseY < buttonY() + BUTTON_HEIGHT) {
 			for (Button button : Button.values()) {
 				if (mouseX >= buttonX(button) && mouseX < buttonX(button) + buttonWidth(button)) {
 					return button;
@@ -300,7 +313,7 @@ public final class RadialMenuScreen extends Screen {
 	@Override
 	public void tick() {
 		// The key can be released before the menu has opened: no release event then.
-		if (KeyBindingHelper.getBoundKeyOf(UmbraClient.MENU).getType() != InputConstants.Type.SCANCODE && !HeldKeys.isHeld(minecraft, UmbraClient.MENU)) {
+		if (KeyBindingHelper.getBoundKeyOf(key).getType() != InputConstants.Type.SCANCODE && !HeldKeys.isHeld(minecraft, key)) {
 			choose();
 		}
 	}
@@ -316,7 +329,7 @@ public final class RadialMenuScreen extends Screen {
 
 	@Override
 	public boolean keyReleased(KeyEvent event) {
-		if (UmbraClient.MENU.matches(event)) {
+		if (key.matches(event)) {
 			choose();
 		}
 
@@ -363,7 +376,7 @@ public final class RadialMenuScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		if (UmbraClient.MENU.matchesMouse(event)) {
+		if (key.matchesMouse(event)) {
 			choose();
 		}
 

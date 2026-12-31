@@ -47,7 +47,6 @@
 	"info.umbra.come_closer": "Approche-toi ou ouvre-le",
 	"feature.umbra.no_darkness": "No Darkness",
 	"feature.umbra.shulker_info": "Shulkers",
-	"key.umbra.panel": "Panneau d'options",
 	"category.umbra.world": "Monde",
 	"feature.umbra.warden_bubble": "Bulle Warden",
 	"feature.umbra.spawn_zones": "Zones de spawn",
@@ -232,5 +231,12 @@
 	"feature.umbra.trail.info": "Une ligne montre le chemin que tu as parcouru.",
 	"menu.umbra.options.hint": "Chercher une option...",
 	"menu.umbra.search.players.hint": "netherite, totem, mending...",
-	"menu.umbra.search.players.help": "Tape un item ou un enchantement : les joueurs proches qui le portent ou le tiennent s'allument. Sépare avec des virgules pour en chercher plusieurs. Leur inventaire n'est pas visible."
+	"menu.umbra.search.players.help": "Tape un item ou un enchantement : les joueurs proches qui le portent ou le tiennent s'allument. Sépare avec des virgules pour en chercher plusieurs. Leur inventaire n'est pas visible.",
+	"key.umbra.full_panel": "Panneau d'options",
+	"key.umbra.favorites": "Menu rond des favoris (maintenir)",
+	"menu.umbra.favorites.hint": "Tes favoris. Pour les changer : clic droit sur une option dans le panneau",
+	"menu.umbra.favorites.add": "Clic droit : ajouter aux favoris (%s/%s)",
+	"menu.umbra.favorites.remove": "Clic droit : enlever des favoris",
+	"toast.umbra.no_favorites": "Aucun favori",
+	"toast.umbra.no_favorites.help": "Clic droit : option"
 }

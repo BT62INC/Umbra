@@ -47,7 +47,6 @@
 	"info.umbra.come_closer": "Podejdź bliżej lub otwórz",
 	"feature.umbra.no_darkness": "No Darkness",
 	"feature.umbra.shulker_info": "Shulkery",
-	"key.umbra.panel": "Panel opcji",
 	"category.umbra.world": "Świat",
 	"feature.umbra.warden_bubble": "Strefa Wardena",
 	"feature.umbra.spawn_zones": "Strefy spawnu",
@@ -232,5 +231,12 @@
 	"feature.umbra.trail.info": "Linia pokazuje przebytą drogę.",
 	"menu.umbra.options.hint": "Szukaj opcji...",
 	"menu.umbra.search.players.hint": "netheryt, totem, naprawa...",
-	"menu.umbra.search.players.help": "Wpisz przedmiot lub zaklęcie: podświetlą się pobliscy gracze, którzy go noszą lub trzymają. Kilka rozdziel przecinkami. Ich ekwipunku nie widać."
+	"menu.umbra.search.players.help": "Wpisz przedmiot lub zaklęcie: podświetlą się pobliscy gracze, którzy go noszą lub trzymają. Kilka rozdziel przecinkami. Ich ekwipunku nie widać.",
+	"key.umbra.full_panel": "Panel opcji",
+	"key.umbra.favorites": "Menu kołowe ulubionych (przytrzymaj)",
+	"menu.umbra.favorites.hint": "Twoje ulubione. Aby je zmienić, kliknij prawym opcję w panelu",
+	"menu.umbra.favorites.add": "Prawy klik: dodaj do ulubionych (%s/%s)",
+	"menu.umbra.favorites.remove": "Prawy klik: usuń z ulubionych",
+	"toast.umbra.no_favorites": "Brak ulubionych",
+	"toast.umbra.no_favorites.help": "Prawy klik: opcja"
 }

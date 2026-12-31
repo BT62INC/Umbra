@@ -47,7 +47,6 @@
 	"info.umbra.come_closer": "Подойдите или откройте",
 	"feature.umbra.no_darkness": "No Darkness",
 	"feature.umbra.shulker_info": "Шалкеры",
-	"key.umbra.panel": "Панель настроек",
 	"category.umbra.world": "Мир",
 	"feature.umbra.warden_bubble": "Зона Вардена",
 	"feature.umbra.spawn_zones": "Зоны спавна",
@@ -232,5 +231,12 @@
 	"feature.umbra.trail.info": "Линия показывает пройденный путь.",
 	"menu.umbra.options.hint": "Найти настройку...",
 	"menu.umbra.search.players.hint": "незерит, тотем, починка...",
-	"menu.umbra.search.players.help": "Введите предмет или чары: подсветятся ближайшие игроки, которые их носят или держат. Несколько — через запятую. Их инвентарь не виден."
+	"menu.umbra.search.players.help": "Введите предмет или чары: подсветятся ближайшие игроки, которые их носят или держат. Несколько — через запятую. Их инвентарь не виден.",
+	"key.umbra.full_panel": "Панель настроек",
+	"key.umbra.favorites": "Круговое меню избранного (удерживать)",
+	"menu.umbra.favorites.hint": "Избранное. Чтобы изменить: правый клик по настройке в панели",
+	"menu.umbra.favorites.add": "Правый клик: в избранное (%s/%s)",
+	"menu.umbra.favorites.remove": "Правый клик: убрать из избранного",
+	"toast.umbra.no_favorites": "Избранное пусто",
+	"toast.umbra.no_favorites.help": "Правый клик: опция"
 }

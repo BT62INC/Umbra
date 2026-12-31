@@ -15,6 +15,8 @@ import java.util.function.IntSupplier;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -24,6 +26,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.BlockItem;
@@ -119,6 +122,14 @@ public final class SettingsScreen extends Screen {
 
 	public SettingsScreen() {
 		super(Component.translatable("menu.umbra.title"));
+	}
+
+	/** Opened by the key of the favorites as long as there are none. */
+	static SettingsScreen toChooseFavorites(Minecraft client) {
+		tab = Tab.OPTIONS;
+		client.getToastManager().addToast(new UmbraToast(Feature.FAVORITES, Component.translatable("toast.umbra.no_favorites"), 0xFFFFFF55,
+				Component.translatable("toast.umbra.no_favorites.help"), new ItemStack(Items.NETHER_STAR), 5000));
+		return new SettingsScreen();
 	}
 
 	@Override
@@ -760,8 +771,18 @@ public final class SettingsScreen extends Screen {
 				boolean hovered = inList && cell.contains(mouseX - listLeft, mouseY - listTop + scroll);
 				drawCell(graphics, cell, hovered);
 
-				if (hovered && tab == Tab.OPTIONS && optionOfCell.containsKey(cell)) {
-					graphics.setTooltipForNextFrame(font, font.split(optionOfCell.get(cell).description(), 200), mouseX, mouseY);
+				Feature option = tab == Tab.OPTIONS ? optionOfCell.get(cell) : null;
+
+				if (option != null && Feature.FAVORITES.contains(option)) {
+					graphics.drawString(font, "★", cell.x() + cell.width() - 9, cell.y() + 1, 0xFFFFD040);
+				}
+
+				if (option != null && hovered) {
+					List<FormattedCharSequence> tooltip = new ArrayList<>(font.split(option.description(), 200));
+					Component favorite = Feature.FAVORITES.contains(option) ? Component.translatable("menu.umbra.favorites.remove")
+							: Component.translatable("menu.umbra.favorites.add", Feature.FAVORITES.size(), Feature.MAX_FAVORITES);
+					tooltip.addAll(font.split(favorite.copy().withStyle(ChatFormatting.GOLD), 200));
+					graphics.setTooltipForNextFrame(font, tooltip, mouseX, mouseY);
 				}
 			}
 		}
@@ -880,6 +901,15 @@ public final class SettingsScreen extends Screen {
 						cell.action().run();
 						return true;
 					}
+				}
+			}
+		}
+
+		if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT && tab == Tab.OPTIONS && event.y() >= listTop && event.y() < listBottom()) {
+			for (Cell cell : cells) {
+				if (cell.contains(event.x() - contentLeft(), event.y() - listTop + scroll) && optionOfCell.containsKey(cell)) {
+					optionOfCell.get(cell).toggleFavorite();
+					return true;
 				}
 			}
 		}

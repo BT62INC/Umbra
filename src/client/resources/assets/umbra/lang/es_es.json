@@ -47,7 +47,6 @@
 	"info.umbra.come_closer": "Acércate o ábrelo",
 	"feature.umbra.no_darkness": "No Darkness",
 	"feature.umbra.shulker_info": "Shulkers",
-	"key.umbra.panel": "Panel de opciones",
 	"category.umbra.world": "Mundo",
 	"feature.umbra.warden_bubble": "Burbuja Warden",
 	"feature.umbra.spawn_zones": "Zonas de spawn",
@@ -232,5 +231,12 @@
 	"feature.umbra.trail.info": "Una línea muestra el camino recorrido.",
 	"menu.umbra.options.hint": "Buscar una opción...",
 	"menu.umbra.search.players.hint": "netherita, tótem, reparación...",
-	"menu.umbra.search.players.help": "Escribe un objeto o encantamiento: se iluminan los jugadores cercanos que lo llevan. Usa comas para buscar varios. Su inventario no se ve."
+	"menu.umbra.search.players.help": "Escribe un objeto o encantamiento: se iluminan los jugadores cercanos que lo llevan. Usa comas para buscar varios. Su inventario no se ve.",
+	"key.umbra.full_panel": "Panel de opciones",
+	"key.umbra.favorites": "Menú circular de favoritos (mantener)",
+	"menu.umbra.favorites.hint": "Tus favoritos. Para cambiarlos, clic derecho en una opción del panel",
+	"menu.umbra.favorites.add": "Clic derecho: añadir a favoritos (%s/%s)",
+	"menu.umbra.favorites.remove": "Clic derecho: quitar de favoritos",
+	"toast.umbra.no_favorites": "Sin favoritos",
+	"toast.umbra.no_favorites.help": "Clic derecho: opción"
 }

@@ -20,9 +20,9 @@ public final class UmbraClient implements ClientModInitializer {
 	public static final KeyMapping MENU = new KeyMapping("key.umbra.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_H,
 			KeyMapping.Category.register(id("main")));
 
-	/** Not bound by default: the panel also opens from the radial menu. */
-	public static final KeyMapping PANEL = new KeyMapping("key.umbra.panel", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(),
-			MENU.getCategory());
+	/** Not named "panel" any more: that one was unbound by default, and the game remembers it. */
+	public static final KeyMapping PANEL = new KeyMapping("key.umbra.full_panel", InputConstants.Type.KEYSYM, InputConstants.KEY_J, MENU.getCategory());
+	public static final KeyMapping FAVORITES = new KeyMapping("key.umbra.favorites", InputConstants.Type.KEYSYM, InputConstants.KEY_K, MENU.getCategory());
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -32,6 +32,7 @@ public final class UmbraClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		KeyBindingHelper.registerKeyBinding(MENU);
 		KeyBindingHelper.registerKeyBinding(PANEL);
+		KeyBindingHelper.registerKeyBinding(FAVORITES);
 
 		HighlightTracker tracker = HighlightTracker.INSTANCE;
 		ClientChunkEvents.CHUNK_LOAD.register(tracker::onChunkLoad);
@@ -47,6 +48,12 @@ public final class UmbraClient implements ClientModInitializer {
 
 			if (pressed && client.player != null && client.screen == null) {
 				client.setScreen(new RadialMenuScreen());
+			}
+
+			while (FAVORITES.consumeClick()) {
+				if (client.player != null && client.screen == null) {
+					client.setScreen(Feature.FAVORITES.isEmpty() ? SettingsScreen.toChooseFavorites(client) : new RadialMenuScreen(FAVORITES, true));
+				}
 			}
 
 			while (PANEL.consumeClick()) {

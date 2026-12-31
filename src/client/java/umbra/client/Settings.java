@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -65,6 +66,7 @@ final class Settings {
 					readIds(root, "ground_items", id -> BuiltInRegistries.ITEM.getOptional(Identifier.tryParse(id)).ifPresent(Filters.ITEMS::add));
 					readIds(root, "searched_blocks", id -> BuiltInRegistries.BLOCK.getOptional(Identifier.tryParse(id)).ifPresent(Filters.BLOCKS::add));
 					readIds(root, "friends", Filters.FRIENDS::add);
+					readIds(root, "favorites", id -> Arrays.stream(Feature.values()).filter(feature -> feature.id().equals(id)).forEach(Feature.FAVORITES::add));
 
 					if (root.has("language")) {
 						UmbraLanguage.choose(root.get("language").getAsString());
@@ -150,6 +152,10 @@ final class Settings {
 		root.add("tracked_mobs", array(Filters.MOBS.stream().map(type -> BuiltInRegistries.ENTITY_TYPE.getKey(type).toString())));
 		root.add("ground_items", array(Filters.ITEMS.stream().map(item -> BuiltInRegistries.ITEM.getKey(item).toString())));
 		root.add("searched_blocks", array(Filters.BLOCKS.stream().map(block -> BuiltInRegistries.BLOCK.getKey(block).toString())));
+		// Not sorted: their order is the one of the ring.
+		JsonArray favorites = new JsonArray();
+		Feature.FAVORITES.forEach(feature -> favorites.add(feature.id()));
+		root.add("favorites", favorites);
 		root.add("friends", array(Filters.FRIENDS.stream()));
 		root.addProperty("language", UmbraLanguage.chosen());
 		root.addProperty("base_structures", BaseFinder.structures);
@@ -175,6 +181,7 @@ final class Settings {
 		Filters.ITEMS.clear();
 		Filters.BLOCKS.clear();
 		Filters.FRIENDS.clear();
+		Feature.FAVORITES.clear();
 		UmbraLanguage.choose(UmbraLanguage.AUTO);
 		BaseFinder.structures = true;
 		BaseFinder.sensitivity = BaseFinder.Sensitivity.NORMAL;
