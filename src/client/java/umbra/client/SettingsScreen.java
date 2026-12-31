@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 
@@ -17,6 +18,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -33,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
 /** Second interface, which stays open: every option on one page, then one page for each thing that can be adjusted. */
 public final class SettingsScreen extends Screen {
 	private enum Tab {
-		OPTIONS, SEARCH, BLOCKS, BASES, XRAY, MOBS, ITEMS, COLORS, DISTANCES;
+		OPTIONS, SEARCH, BLOCKS, BASES, XRAY, MOBS, ITEMS, FRIENDS, COLORS, DISTANCES;
 
 		Component label() {
 			return Component.translatable("tab.umbra." + name().toLowerCase(Locale.ROOT));
@@ -42,12 +44,14 @@ public final class SettingsScreen extends Screen {
 
 	private static final int PADDING = 8;
 	private static final int TAB_WIDTH = 76;
-	private static final int TAB_HEIGHT = 18;
+	private static final int TAB_HEIGHT = 17;
 	private static final int TOOLBAR_HEIGHT = 22;
 	private static final int CELL_HEIGHT = 20;
 	private static final int GAP = 3;
 	private static final int SLIDER_HEIGHT = 32;
-	private static final int BASE_HEIGHT = 26;
+	private static final int BASE_HEIGHT = 36;
+	private static final int BASE_WIDE_BUTTON = 52;
+	private static final int BASE_DELETE_BUTTON = 16;
 	private static final int KNOB_WIDTH = 6;
 
 	private static final int PANEL_COLOR = 0xE8101018;
@@ -79,6 +83,7 @@ public final class SettingsScreen extends Screen {
 	}
 
 	private static Tab tab = Tab.OPTIONS;
+	private static BaseStore.Status shownBases = BaseStore.Status.FOUND;
 	private static Palette editedColor = Palette.CHESTS;
 
 	private final List<Cell> buttons = new ArrayList<>();
@@ -97,6 +102,11 @@ public final class SettingsScreen extends Screen {
 	private List<Choice<Item>> items = List.of();
 	private List<Choice<Block>> blocks = List.of();
 	private String filter = "";
+	private int basesVersion;
+	/** Its name is being typed. */
+	private BaseStore.@Nullable Base named;
+	/** Deleting a saved base takes a second click. */
+	private BaseStore.@Nullable Base confirming;
 	private @Nullable EditBox hexBox;
 	private @Nullable Distance dragged;
 
@@ -122,7 +132,7 @@ public final class SettingsScreen extends Screen {
 		}
 
 		int toolbar = top + PADDING;
-		listTop = tab == Tab.OPTIONS ? toolbar : tab == Tab.COLORS ? toolbar + 2 * TOOLBAR_HEIGHT : toolbar + TOOLBAR_HEIGHT;
+		listTop = tab == Tab.OPTIONS ? toolbar : tab == Tab.COLORS || tab == Tab.BASES ? toolbar + 2 * TOOLBAR_HEIGHT : toolbar + TOOLBAR_HEIGHT;
 		hexBox = null;
 		dragged = null;
 
@@ -134,6 +144,7 @@ public final class SettingsScreen extends Screen {
 			case XRAY -> initXRay(toolbar);
 			case MOBS -> initMobs(toolbar);
 			case ITEMS -> initItems(toolbar);
+			case FRIENDS -> initFriends(toolbar);
 			case COLORS -> initColors(toolbar);
 			case DISTANCES -> initDistances(toolbar);
 		}
@@ -284,32 +295,187 @@ public final class SettingsScreen extends Screen {
 	}
 
 	private void initBases(int toolbar) {
-		int buttonWidth = (innerWidth() - GAP) / 2;
-		buttons.add(new Cell(contentLeft(), toolbar, buttonWidth, CELL_HEIGHT - 2, Feature.BASE_FINDER.icon(), Feature.BASE_FINDER.label(),
+		int total = innerWidth() - 2 * GAP;
+		int first = total * 30 / 100;
+		int second = total * 40 / 100;
+		buttons.add(new Cell(contentLeft(), toolbar, first, CELL_HEIGHT - 2, Feature.BASE_FINDER.icon(), Feature.BASE_FINDER.label(),
 				Feature.BASE_FINDER::enabled, Feature.BASE_FINDER::toggle));
-		buttons.add(new Cell(contentLeft() + buttonWidth + GAP, toolbar, buttonWidth, CELL_HEIGHT - 2, null, Component.translatable("menu.umbra.forget"),
-				() -> false, BaseFinder::forget));
+		buttons.add(new Cell(contentLeft() + first + GAP, toolbar, second, CELL_HEIGHT - 2, null, BaseFinder.sensitivity.label(), () -> false, () -> {
+			BaseFinder.sensitivity = BaseFinder.sensitivity.next();
+			Settings.save();
+			rebuildWidgets();
+		}));
+		buttons.add(new Cell(contentLeft() + first + second + 2 * GAP, toolbar, total - first - second, CELL_HEIGHT - 2, null,
+				Component.translatable("menu.umbra.structures"), () -> BaseFinder.structures, () -> {
+					BaseFinder.structures = !BaseFinder.structures;
+					Settings.save();
+				}));
+		int row = toolbar + TOOLBAR_HEIGHT;
+
+		if (named != null) {
+			BaseStore.Base base = named;
+			int buttonWidth = 40;
+			EditBox box = new EditBox(font, contentLeft(), row, innerWidth() - buttonWidth - GAP, CELL_HEIGHT - 2, Component.translatable("menu.umbra.bases.name"));
+			box.setMaxLength(40);
+			box.setHint(Component.translatable("menu.umbra.bases.name"));
+			box.setValue(base.name);
+			box.setResponder(text -> {
+				base.name = text.strip();
+				BaseStore.changed();
+			});
+			addRenderableWidget(box);
+			setInitialFocus(box);
+			buttons.add(new Cell(contentLeft() + innerWidth() - buttonWidth, row, buttonWidth, CELL_HEIGHT - 2, null, Component.literal("OK"), () -> true, this::stopNaming));
+		}
+
+		listBases();
 	}
 
-	/** Latest first. */
+	private void stopNaming() {
+		named = null;
+		BaseStore.save();
+		rebuildWidgets();
+	}
+
+	/** Buttons of each base; the text is drawn by {@link #drawBases}. */
+	private void listBases() {
+		basesVersion = BaseStore.version();
+		cells.clear();
+
+		if (named == null) {
+			buttons.removeIf(button -> button.y() == top + PADDING + TOOLBAR_HEIGHT && button.x() >= contentLeft());
+			int width = (innerWidth() - 2 * GAP) / 3;
+
+			for (BaseStore.Status status : BaseStore.Status.values()) {
+				buttons.add(new Cell(contentLeft() + status.ordinal() * (width + GAP), top + PADDING + TOOLBAR_HEIGHT, width, CELL_HEIGHT - 2, null,
+						status.label(BaseStore.with(status).size()), () -> shownBases == status, () -> {
+							shownBases = status;
+							confirming = null;
+							scroll = 0;
+							listBases();
+						}));
+			}
+		}
+
+		List<BaseStore.Base> bases = BaseStore.with(shownBases);
+
+		for (int i = 0; i < bases.size(); i++) {
+			BaseStore.Base base = bases.get(i);
+			int y = i * BASE_HEIGHT + (BASE_HEIGHT - 2 - 16) / 2;
+			int x = innerWidth() - 3;
+
+			if (shownBases == BaseStore.Status.DELETED) {
+				baseButton(x - BASE_WIDE_BUTTON, y, BASE_WIDE_BUTTON, Component.translatable("menu.umbra.bases.restore"), () -> false,
+						() -> BaseStore.setStatus(base, BaseStore.Status.FOUND));
+				continue;
+			}
+
+			boolean saved = shownBases == BaseStore.Status.SAVED;
+			x -= BASE_DELETE_BUTTON;
+			baseButton(x, y, BASE_DELETE_BUTTON, Component.literal(confirming == base ? "?" : "✕"), () -> false, () -> {
+				if (saved && confirming != base) {
+					confirming = base;
+				} else {
+					confirming = null;
+					named = named == base ? null : named;
+					BaseStore.setStatus(base, BaseStore.Status.DELETED);
+				}
+
+				rebuildWidgets();
+			});
+			x -= BASE_WIDE_BUTTON + GAP;
+
+			if (!saved) {
+				baseButton(x, y, BASE_WIDE_BUTTON, Component.translatable("menu.umbra.bases.save"), () -> false, () -> {
+					named = base;
+					base.shown = true;
+					BaseStore.setStatus(base, BaseStore.Status.SAVED);
+					rebuildWidgets();
+				});
+				continue;
+			}
+
+			baseButton(x, y, BASE_WIDE_BUTTON, Component.translatable("menu.umbra.bases.rename"), () -> named == base, () -> {
+				named = base;
+				rebuildWidgets();
+			});
+			baseButton(x - BASE_WIDE_BUTTON - GAP, y, BASE_WIDE_BUTTON, Component.translatable(base.shown ? "menu.umbra.bases.visible" : "menu.umbra.bases.hidden"),
+					() -> base.shown, () -> {
+						base.shown = !base.shown;
+						BaseStore.changed();
+						BaseStore.save();
+					});
+		}
+
+		listHeight = bases.size() * BASE_HEIGHT;
+	}
+
+	private void baseButton(int x, int y, int width, Component label, BooleanSupplier on, Runnable action) {
+		cells.add(new Cell(x, y, width, 16, null, label, on, action));
+	}
+
 	private void drawBases(GuiGraphics graphics) {
-		List<BaseFinder.Base> bases = BaseFinder.bases();
+		List<BaseStore.Base> bases = BaseStore.with(shownBases);
 
 		if (bases.isEmpty()) {
-			drawHelp(graphics, "menu.umbra.bases.help");
+			drawHelp(graphics, "menu.umbra.bases.help." + shownBases.name().toLowerCase(Locale.ROOT));
 			return;
 		}
 
+		int wideButtons = shownBases == BaseStore.Status.SAVED ? 2 : 1;
+		int textWidth = innerWidth() - 10 - wideButtons * (BASE_WIDE_BUTTON + GAP) - BASE_DELETE_BUTTON;
+
 		for (int i = 0; i < bases.size(); i++) {
-			BaseFinder.Base base = bases.get(bases.size() - 1 - i);
+			BaseStore.Base base = bases.get(i);
 			BlockPos center = BlockPos.containing(base.center());
 			int y = i * BASE_HEIGHT;
-			graphics.fill(0, y, innerWidth(), y + BASE_HEIGHT - 2, OFF_COLOR);
-			graphics.drawString(font, center.getX() + " " + center.getY() + " " + center.getZ(), 4, y + 3, 0xFFFFFFFF);
-			String where = base.dimension() == minecraft.level.dimension() ? Math.round(BaseFinder.distance(minecraft, base)) + " m" : base.dimension().identifier().getPath();
-			graphics.drawString(font, where, innerWidth() - font.width(where) - 4, y + 3, 0xFF55FF55);
-			graphics.drawString(font, font.plainSubstrByWidth(base.summary().getString(), innerWidth() - 8), 4, y + 14, 0xFFA8A8B0);
+			graphics.fill(0, y, innerWidth(), y + BASE_HEIGHT - 2, 0xFF1A1E28);
+			String where = base.dimension == minecraft.level.dimension() ? Math.round(BaseFinder.distance(minecraft, base)) + " m" : base.dimension.identifier().getPath();
+			drawTrimmed(graphics, base.title() + " - " + where, textWidth, y + 3, 0xFFFFFFFF);
+			drawTrimmed(graphics, center.getX() + " " + center.getY() + " " + center.getZ(), textWidth, y + 13, 0xFF55FF55);
+			String kind = base.structure == null ? BaseFinder.summary(base) : base.name.isBlank() ? "" : base.structure.label().getString();
+			drawTrimmed(graphics, kind, textWidth, y + 23, 0xFFA8A8B0);
 		}
+	}
+
+	private void drawTrimmed(GuiGraphics graphics, String text, int width, int y, int color) {
+		graphics.drawString(font, font.plainSubstrByWidth(text, width), 4, y, color);
+	}
+
+	/** Friends, then the players online. A name can also be typed. */
+	private void initFriends(int toolbar) {
+		Set<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+		names.addAll(Filters.FRIENDS);
+
+		for (PlayerInfo player : minecraft.player.connection.getOnlinePlayers()) {
+			if (!player.getProfile().id().equals(minecraft.player.getUUID()) && !player.getProfile().name().isBlank()) {
+				names.add(player.getProfile().name());
+			}
+		}
+
+		List<Choice<String>> choices = names.stream()
+				.map(name -> new Choice<>(name, new ItemStack(Items.PLAYER_HEAD), Component.literal(name), ItemSearch.normalize(name))).toList();
+		int buttonWidth = 62;
+		EditBox box = new EditBox(font, contentLeft(), toolbar, innerWidth() - buttonWidth - GAP, CELL_HEIGHT - 2, Component.translatable("tab.umbra.friends"));
+		box.setHint(Component.translatable("menu.umbra.friends.hint"));
+		box.setValue(filter);
+		box.setResponder(text -> {
+			filter = text;
+			scroll = 0;
+			listChoices(choices, Filters.FRIENDS, Settings::save, "menu.umbra.friends.help");
+		});
+		addRenderableWidget(box);
+		setInitialFocus(box);
+		buttons.add(new Cell(contentLeft() + innerWidth() - buttonWidth, toolbar, buttonWidth, CELL_HEIGHT - 2, null,
+				Component.translatable("menu.umbra.friends.add"), () -> false, () -> {
+					if (!filter.isBlank()) {
+						Filters.FRIENDS.add(filter.strip());
+						filter = "";
+						Settings.save();
+						rebuildWidgets();
+					}
+				}));
+		listChoices(choices, Filters.FRIENDS, Settings::save, "menu.umbra.friends.help");
 	}
 
 	private void drawHelp(GuiGraphics graphics, String key) {
@@ -463,6 +629,9 @@ public final class SettingsScreen extends Screen {
 	private void openTab(Tab newTab) {
 		applyXRay();
 		filter = "";
+		named = null;
+		confirming = null;
+		BaseStore.save();
 		tab = newTab;
 		scroll = 0;
 		rebuildWidgets();
@@ -475,7 +644,6 @@ public final class SettingsScreen extends Screen {
 	private int maxScroll() {
 		int content = switch (tab) {
 			case SEARCH -> ItemSearch.found().size() * CELL_HEIGHT;
-			case BASES -> BaseFinder.bases().size() * BASE_HEIGHT;
 			default -> listHeight;
 		};
 		return Math.max(0, content - (listBottom() - listTop));
@@ -493,6 +661,11 @@ public final class SettingsScreen extends Screen {
 		super.render(graphics, mouseX, mouseY, partialTick);
 		buttons.forEach(button -> drawCell(graphics, button, button.contains(mouseX, mouseY)));
 
+		// Bases are found while the page is open.
+		if (tab == Tab.BASES && basesVersion != BaseStore.version()) {
+			listBases();
+		}
+
 		// Results come and go while the list is scrolled.
 		scroll = Mth.clamp(scroll, 0, maxScroll());
 		int listLeft = contentLeft();
@@ -505,6 +678,10 @@ public final class SettingsScreen extends Screen {
 			graphics.drawString(font, header.label(), 1, header.y() + 2, 0xFFB8A8FF);
 		}
 
+		if (tab == Tab.BASES) {
+			drawBases(graphics);
+		}
+
 		for (Cell cell : cells) {
 			// The list of items is long: only draw what can be seen.
 			if (cell.y() + cell.height() > scroll && cell.y() < scroll + listBottom() - listTop) {
@@ -514,8 +691,6 @@ public final class SettingsScreen extends Screen {
 
 		if (tab == Tab.SEARCH) {
 			drawResults(graphics);
-		} else if (tab == Tab.BASES) {
-			drawBases(graphics);
 		} else if (tab == Tab.DISTANCES) {
 			drawSliders(graphics);
 		}
@@ -537,7 +712,7 @@ public final class SettingsScreen extends Screen {
 			graphics.fill(cell.x() + 2, cell.y() + 2, cell.x() + size - 2, cell.y() + cell.height() - 2, 0xFF000000 | cell.color().getAsInt());
 			graphics.drawString(font, font.plainSubstrByWidth(cell.label().getString(), cell.width() - size - 4), cell.x() + size + 2, textY, 0xFFFFFFFF);
 		} else if (cell.icon() == null) {
-			graphics.drawCenteredString(font, cell.label(), cell.x() + cell.width() / 2, textY, 0xFFFFFFFF);
+			graphics.drawCenteredString(font, font.plainSubstrByWidth(cell.label().getString(), cell.width() - 2), cell.x() + cell.width() / 2, textY, 0xFFFFFFFF);
 		} else {
 			graphics.renderItem(cell.icon(), cell.x() + 2, cell.y() + (cell.height() - 16) / 2);
 			graphics.drawString(font, font.plainSubstrByWidth(cell.label().getString(), cell.width() - 24), cell.x() + 21, textY, on ? 0xFFFFFFFF : 0xFFA8A8B0);
@@ -649,12 +824,18 @@ public final class SettingsScreen extends Screen {
 			return true;
 		}
 
+		if (named != null && event.isConfirmation()) {
+			stopNaming();
+			return true;
+		}
+
 		return super.keyPressed(event);
 	}
 
 	@Override
 	public void removed() {
 		applyXRay();
+		BaseStore.save();
 
 		if (dragged != null) {
 			dragged = null;

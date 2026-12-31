@@ -7,8 +7,10 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import org.jspecify.annotations.Nullable;
 
@@ -18,8 +20,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
@@ -28,6 +30,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BannerBlockEntity;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
@@ -48,9 +52,12 @@ import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.entity.ShelfBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;
 import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -60,13 +67,10 @@ import net.minecraft.world.phys.Vec3;
  */
 final class BaseFinder {
 	/** What players leave in a base. A strong clue is something the world almost never generates by itself. */
-	private enum Clue {
+	enum Clue {
 		STORAGE(2, false), SHULKER(8, true), ENDER_CHEST(8, true), ENCHANTING(8, true), BEACON(12, true), FURNACE(2, false), HOPPER(3, false),
-		BED(3, false), BREWING(4, false), VILLAGER(4, false), REDSTONE(2, false), DECORATION(1, false),
-		/** Trial chambers are full of chests and hoppers, but are not bases. */
-		TRIAL_CHAMBER(-20, false);
+		BED(3, false), BREWING(4, false), VILLAGER(4, false), REDSTONE(2, false), DECORATION(1, false);
 
-		static final Clue[] VALUES = values();
 		final int score;
 		final boolean strong;
 
@@ -96,14 +100,63 @@ final class BaseFinder {
 				case LecternBlockEntity lectern -> DECORATION;
 				case JukeboxBlockEntity jukebox -> DECORATION;
 				case ShelfBlockEntity shelf -> DECORATION;
-				case TrialSpawnerBlockEntity spawner -> TRIAL_CHAMBER;
-				case VaultBlockEntity vault -> TRIAL_CHAMBER;
 				default -> null;
 			};
 		}
 
 		Component describe(int count) {
 			return Component.translatable("clue.umbra." + name().toLowerCase(Locale.ROOT), count);
+		}
+	}
+
+	/** Places made by the world, recognised by blocks that are found nowhere else, or in this number in the chunk. */
+	enum Structure {
+		ANCIENT_CITY(1, false), TRIAL_CHAMBER(1, true), STRONGHOLD(1, false), FORTRESS(100, false), BASTION(4, false), END_CITY(50, true), DUNGEON(1, false);
+
+		private final int minBlocks;
+		/** Holds enough different things to be taken for a base. */
+		private final boolean looksLikeBase;
+
+		Structure(int minBlocks, boolean looksLikeBase) {
+			this.minBlocks = minBlocks;
+			this.looksLikeBase = looksLikeBase;
+		}
+
+		Component label() {
+			return Component.translatable("structure.umbra." + name().toLowerCase(Locale.ROOT));
+		}
+
+		private static @Nullable Structure of(ResourceKey<Level> dimension, BlockState state) {
+			Block block = state.getBlock();
+
+			if (dimension == Level.NETHER) {
+				return block == Blocks.NETHER_BRICKS ? FORTRESS : block == Blocks.GILDED_BLACKSTONE ? BASTION : null;
+			} else if (dimension == Level.END) {
+				return block == Blocks.PURPUR_BLOCK || block == Blocks.PURPUR_PILLAR ? END_CITY : null;
+			}
+
+			return block == Blocks.REINFORCED_DEEPSLATE ? ANCIENT_CITY : block == Blocks.END_PORTAL_FRAME ? STRONGHOLD : null;
+		}
+	}
+
+	/** How easily something is called a base. */
+	enum Sensitivity {
+		LOW(24, 4), NORMAL(12, 3), HIGH(6, 2);
+
+		private final int minScore;
+		private final int minKinds;
+
+		Sensitivity(int minScore, int minKinds) {
+			this.minScore = minScore;
+			this.minKinds = minKinds;
+		}
+
+		Sensitivity next() {
+			return values()[(ordinal() + 1) % values().length];
+		}
+
+		Component label() {
+			return Component.translatable("menu.umbra.sensitivity." + name().toLowerCase(Locale.ROOT));
 		}
 	}
 
@@ -119,13 +172,17 @@ final class BaseFinder {
 
 		void add(Clue clue, BlockPos pos) {
 			counts.merge(clue, 1, Integer::sum);
-			extend(pos.getX(), pos.getY(), pos.getZ());
+			extend(pos);
 		}
 
 		void addAll(Findings other) {
 			other.counts.forEach((clue, count) -> counts.merge(clue, count, Integer::sum));
 			extend(other.minX, other.minY, other.minZ);
 			extend(other.maxX, other.maxY, other.maxZ);
+		}
+
+		void extend(BlockPos pos) {
+			extend(pos.getX(), pos.getY(), pos.getZ());
 		}
 
 		private void extend(int x, int y, int z) {
@@ -138,74 +195,68 @@ final class BaseFinder {
 		}
 
 		private boolean isBase() {
-			int score = counts.entrySet().stream().mapToInt(entry -> entry.getKey().score * entry.getValue()).sum();
-			return score >= MIN_SCORE && (counts.size() >= MIN_KINDS || counts.keySet().stream().anyMatch(clue -> clue.strong));
+			return score(counts) >= sensitivity.minScore && (counts.size() >= sensitivity.minKinds || counts.keySet().stream().anyMatch(clue -> clue.strong));
 		}
 
-		/** The three clues that count the most. */
-		private Component summary() {
-			MutableComponent text = Component.empty();
-			List<Map.Entry<Clue, Integer>> best = counts.entrySet().stream().filter(entry -> entry.getKey().score > 0)
-					.sorted(Comparator.comparingInt(entry -> -entry.getKey().score * entry.getValue())).limit(3).toList();
-
-			for (int i = 0; i < best.size(); i++) {
-				text.append(i == 0 ? "" : ", ").append(best.get(i).getKey().describe(best.get(i).getValue()));
-			}
-
-			return text;
+		private BaseStore.Base toBase(@Nullable Structure structure) {
+			return new BaseStore.Base(level.dimension(), structure, new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ), counts);
 		}
 	}
 
-	record Base(ResourceKey<Level> dimension, BlockPos min, BlockPos max, Component summary) {
-		Vec3 center() {
-			return new Vec3((min.getX() + max.getX() + 1) / 2.0, (min.getY() + max.getY() + 1) / 2.0, (min.getZ() + max.getZ() + 1) / 2.0);
-		}
-
-		private boolean isNear(Base other) {
-			return dimension == other.dimension && min.getX() - SAME_BASE_DISTANCE <= other.max.getX() && max.getX() + SAME_BASE_DISTANCE >= other.min.getX()
-					&& min.getZ() - SAME_BASE_DISTANCE <= other.max.getZ() && max.getZ() + SAME_BASE_DISTANCE >= other.min.getZ();
-		}
+	private record Group(LongOpenHashSet chunks, Findings findings) {
 	}
 
 	private static final int CHUNKS_PER_TICK = 60;
 	/** Blocks of ground above, to leave out houses and villages. */
 	private static final int MIN_DEPTH = 4;
-	private static final int MIN_SCORE = 12;
-	private static final int MIN_KINDS = 3;
-	/** Chunks this close belong to the same base. Two groups are then more than 32 blocks apart, so they are never taken for the same one below. */
+	/** Found places farther than this are only in the list. Saved ones are shown at any distance. */
+	private static final double SHOWN_DISTANCE = 512;
+	private static final long BUDGET_NANOS = 1_500_000;
+	/** Chunks this close belong to the same base. Two groups are then more than 32 blocks apart, so {@link BaseStore} does not take one for the other. */
 	private static final int GROUP_CHUNKS = 2;
-	private static final int SAME_BASE_DISTANCE = 24;
 
 	private static final Long2ObjectOpenHashMap<Findings> CHUNKS = new Long2ObjectOpenHashMap<>();
 	private static final ArrayDeque<LevelChunk> TO_READ = new ArrayDeque<>();
-	private static final List<Base> BASES = new ArrayList<>();
+	/** Chunks already searched for structures: these do not change. */
+	private static final LongOpenHashSet SEARCHED = new LongOpenHashSet();
+	private static final EnumMap<Structure, Long2ObjectOpenHashMap<Findings>> STRUCTURES = new EnumMap<>(Structure.class);
+	static Sensitivity sensitivity = Sensitivity.NORMAL;
+	static boolean structures = true;
 	private static @Nullable ClientPacketListener connection;
 	private static @Nullable ClientLevel level;
 
 	private BaseFinder() {
 	}
 
-	/** Found since the player joined, in every dimension. */
-	static List<Base> bases() {
-		return BASES;
+	static int score(Map<Clue, Integer> counts) {
+		return counts.entrySet().stream().mapToInt(entry -> entry.getKey().score * entry.getValue()).sum();
 	}
 
-	static void forget() {
-		BASES.clear();
-		CHUNKS.clear();
-		TO_READ.clear();
+	/** The three clues that count the most. */
+	static String summary(BaseStore.Base base) {
+		return base.clues.entrySet().stream().sorted(Comparator.comparingInt(entry -> -entry.getKey().score * entry.getValue())).limit(3)
+				.map(entry -> entry.getKey().describe(entry.getValue()).getString()).collect(Collectors.joining(", "));
 	}
 
 	static void tick(Minecraft client) {
 		if (connection != client.getConnection()) {
 			connection = client.getConnection();
-			forget();
+
+			if (connection == null) {
+				BaseStore.save();
+			} else {
+				BaseStore.open(client);
+			}
 		}
+
+		BaseStore.tick();
 
 		if (level != client.level) {
 			level = client.level;
 			CHUNKS.clear();
 			TO_READ.clear();
+			SEARCHED.clear();
+			STRUCTURES.clear();
 		}
 
 		if (level == null || client.player == null || !Feature.BASE_FINDER.enabled()) {
@@ -216,13 +267,80 @@ final class BaseFinder {
 			TO_READ.addAll(HighlightTracker.INSTANCE.loadedChunks());
 		}
 
-		for (int i = 0; i < CHUNKS_PER_TICK && !TO_READ.isEmpty(); i++) {
-			read(TO_READ.poll());
+		long start = System.nanoTime();
+
+		for (int i = 0; i < CHUNKS_PER_TICK && !TO_READ.isEmpty() && System.nanoTime() - start < BUDGET_NANOS; i++) {
+			LevelChunk chunk = TO_READ.poll();
+			read(chunk);
+
+			if (SEARCHED.add(chunk.getPos().toLong())) {
+				searchStructures(chunk);
+			}
 		}
 
 		if (TO_READ.isEmpty()) {
 			update(client);
 		}
+	}
+
+	private static void searchStructures(LevelChunk chunk) {
+		for (Map.Entry<BlockPos, BlockEntity> entry : chunk.getBlockEntities().entrySet()) {
+			if (entry.getValue() instanceof TrialSpawnerBlockEntity || entry.getValue() instanceof VaultBlockEntity) {
+				structureIn(chunk, Structure.TRIAL_CHAMBER).extend(entry.getKey());
+			} else if (entry.getValue() instanceof SpawnerBlockEntity && isDungeon(entry.getKey())) {
+				structureIn(chunk, Structure.DUNGEON).extend(entry.getKey());
+			}
+		}
+
+		ResourceKey<Level> dimension = level.dimension();
+		EnumMap<Structure, Integer> counts = new EnumMap<>(Structure.class);
+		EnumMap<Structure, Findings> found = new EnumMap<>(Structure.class);
+
+		for (int i = 0; i < chunk.getSectionsCount(); i++) {
+			LevelChunkSection section = chunk.getSection(i);
+
+			// Almost every section is ruled out by its short list of blocks.
+			if (section.hasOnlyAir() || !section.maybeHas(state -> Structure.of(dimension, state) != null)) {
+				continue;
+			}
+
+			int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i));
+
+			for (int index = 0; index < 4096; index++) {
+				int x = index & 15;
+				int y = index >> 8;
+				int z = index >> 4 & 15;
+				Structure structure = Structure.of(dimension, section.getBlockState(x, y, z));
+
+				if (structure != null) {
+					counts.merge(structure, 1, Integer::sum);
+					found.computeIfAbsent(structure, key -> new Findings()).extend(chunk.getPos().getMinBlockX() + x, baseY + y, chunk.getPos().getMinBlockZ() + z);
+				}
+			}
+		}
+
+		found.forEach((structure, findings) -> {
+			if (counts.get(structure) >= structure.minBlocks) {
+				structureIn(chunk, structure).addAll(findings);
+			}
+		});
+	}
+
+	private static Findings structureIn(LevelChunk chunk, Structure structure) {
+		return STRUCTURES.computeIfAbsent(structure, key -> new Long2ObjectOpenHashMap<>()).computeIfAbsent(chunk.getPos().toLong(), key -> new Findings());
+	}
+
+	/** The spawner of a dungeon stands on a floor of mossy cobblestone, unlike the ones of mineshafts and strongholds. */
+	private static boolean isDungeon(BlockPos spawner) {
+		int mossy = 0;
+
+		for (BlockPos pos : BlockPos.betweenClosed(spawner.offset(-3, -1, -3), spawner.offset(3, -1, 3))) {
+			if (level.getBlockState(pos).is(Blocks.MOSSY_COBBLESTONE)) {
+				mossy++;
+			}
+		}
+
+		return mossy >= 4;
 	}
 
 	private static boolean isUnderground(LevelChunk chunk, BlockPos pos) {
@@ -277,8 +395,8 @@ final class BaseFinder {
 		return result;
 	}
 
-	private static void update(Minecraft client) {
-		Long2ObjectOpenHashMap<Findings> chunks = withVillagers();
+	private static List<Group> groups(Long2ObjectOpenHashMap<Findings> chunks) {
+		List<Group> groups = new ArrayList<>();
 		LongOpenHashSet done = new LongOpenHashSet();
 
 		for (long start : chunks.keySet().toLongArray()) {
@@ -286,62 +404,111 @@ final class BaseFinder {
 				continue;
 			}
 
-			Findings group = new Findings();
-			ArrayDeque<Long> next = new ArrayDeque<>();
-			next.add(start);
+			Group group = new Group(new LongOpenHashSet(), new Findings());
+			LongArrayFIFOQueue next = new LongArrayFIFOQueue();
+			next.enqueue(start);
 
 			while (!next.isEmpty()) {
-				long key = next.poll();
-				group.addAll(chunks.get(key));
+				long key = next.dequeueLong();
+				group.chunks.add(key);
+				group.findings.addAll(chunks.get(key));
 
 				for (int dx = -GROUP_CHUNKS; dx <= GROUP_CHUNKS; dx++) {
 					for (int dz = -GROUP_CHUNKS; dz <= GROUP_CHUNKS; dz++) {
 						long neighbour = ChunkPos.asLong(ChunkPos.getX(key) + dx, ChunkPos.getZ(key) + dz);
 
 						if (chunks.containsKey(neighbour) && done.add(neighbour)) {
-							next.add(neighbour);
+							next.enqueue(neighbour);
 						}
 					}
 				}
 			}
 
-			if (group.isBase()) {
-				publish(client, new Base(level.dimension(), new BlockPos(group.minX, group.minY, group.minZ),
-						new BlockPos(group.maxX, group.maxY, group.maxZ), group.summary()));
+			groups.add(group);
+		}
+
+		return groups;
+	}
+
+	/** Is this group what the world put there, and nothing more? A player may well live in such a place. */
+	private static boolean isOnlyStructure(Group group) {
+		for (Map.Entry<Structure, Long2ObjectOpenHashMap<Findings>> entry : STRUCTURES.entrySet()) {
+			Structure structure = entry.getKey();
+
+			if (!structure.looksLikeBase || group.findings.counts.keySet().stream()
+					.anyMatch(clue -> clue.strong && !(structure == Structure.END_CITY && clue == Clue.ENDER_CHEST))) {
+				continue;
+			}
+
+			for (long key : group.chunks) {
+				for (int dx = -GROUP_CHUNKS; dx <= GROUP_CHUNKS; dx++) {
+					for (int dz = -GROUP_CHUNKS; dz <= GROUP_CHUNKS; dz++) {
+						if (entry.getValue().containsKey(ChunkPos.asLong(ChunkPos.getX(key) + dx, ChunkPos.getZ(key) + dz))) {
+							return true;
+						}
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	private static void update(Minecraft client) {
+		if (structures) {
+			STRUCTURES.forEach((structure, chunks) -> groups(chunks).forEach(group -> publish(client, group.findings.toBase(structure))));
+		}
+
+		for (Group group : groups(withVillagers())) {
+			if (group.findings.isBase()) {
+				BaseStore.Base base = group.findings.toBase(null);
+
+				if (isOnlyStructure(group)) {
+					BaseStore.retract(base);
+				} else {
+					publish(client, base);
+				}
 			}
 		}
 	}
 
-	private static void publish(Minecraft client, Base base) {
-		for (int i = 0; i < BASES.size(); i++) {
-			// The same base, seen better or changed since: it keeps its place in the list.
-			if (BASES.get(i).isNear(base)) {
-				BASES.set(i, base);
-				BASES.subList(i + 1, BASES.size()).removeIf(base::isNear);
-				return;
-			}
+	private static void publish(Minecraft client, BaseStore.Base base) {
+		if (BaseStore.add(base)) {
+			long distance = Math.round(distance(client, base));
+			boolean isBase = base.structure == null;
+			client.getToastManager().addToast(new UmbraToast(base, isBase ? Component.translatable("toast.umbra.base", distance)
+					: Component.translatable("toast.umbra.structure", distance), isBase ? 0xFFFFFF55 : 0xFF80C0FF,
+					isBase ? Component.literal(summary(base)) : base.structure.label(), new ItemStack(isBase ? Items.ENDER_CHEST : Items.FILLED_MAP), 6000));
+			client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, isBase ? 1.4F : 1.0F));
 		}
-
-		BASES.add(base);
-		client.getToastManager().addToast(new UmbraToast(base, Component.translatable("toast.umbra.base", Math.round(distance(client, base))), 0xFFFFFF55,
-				base.summary(), new ItemStack(Items.ENDER_CHEST), 6000));
-		client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, 1.4F));
 	}
 
-	static double distance(Minecraft client, Base base) {
+	static double distance(Minecraft client, BaseStore.Base base) {
 		return base.center().distanceTo(client.player.position());
 	}
 
-	private static boolean isShown(Minecraft client, Base base) {
-		return client.level != null && Feature.BASE_FINDER.enabled() && base.dimension() == client.level.dimension();
+	private static boolean isShown(Minecraft client, BaseStore.Base base) {
+		if (client.level == null || client.player == null || base.dimension != client.level.dimension()) {
+			return false;
+		}
+
+		return switch (base.status) {
+			case SAVED -> base.shown;
+			case FOUND -> Feature.BASE_FINDER.enabled() && (structures || base.structure == null) && distance(client, base) < SHOWN_DISTANCE;
+			case DELETED -> false;
+		};
+	}
+
+	private static int color(BaseStore.Base base) {
+		return (base.status == BaseStore.Status.SAVED ? Palette.SAVED_BASES : Palette.BASES).rgb();
 	}
 
 	static void build(Minecraft client, Vec3 camera, RegionMesh.Vertices quads, RegionMesh.Vertices lines) {
-		for (Base base : BASES) {
+		for (BaseStore.Base base : BaseStore.all()) {
 			if (isShown(client, base)) {
-				int color = Palette.BASES.rgb();
-				BlockPos size = base.max().subtract(base.min());
-				RegionMesh.addBox(quads, lines, (float) (base.min().getX() - camera.x), (float) (base.min().getY() - camera.y), (float) (base.min().getZ() - camera.z),
+				int color = color(base);
+				BlockPos size = base.max.subtract(base.min);
+				RegionMesh.addBox(quads, lines, (float) (base.min.getX() - camera.x), (float) (base.min.getY() - camera.y), (float) (base.min.getZ() - camera.z),
 						size.getX() + 1, size.getY() + 1, size.getZ() + 1, color, 0x30);
 				// Up to the sky, to find it again from the air.
 				Vec3 center = base.center().subtract(camera);
@@ -352,11 +519,13 @@ final class BaseFinder {
 	}
 
 	static void renderLabels(Minecraft client, GuiGraphics graphics) {
-		for (Base base : BASES) {
+		for (BaseStore.Base base : BaseStore.all()) {
 			if (isShown(client, base)) {
-				String title = Component.translatable("menu.umbra.bases.label", Math.round(distance(client, base))).getString();
-				EntityHighlights.drawAt(client, graphics, base.center(), title, Palette.BASES.rgb(), -10);
-				EntityHighlights.drawAt(client, graphics, base.center(), base.summary().getString(), 0xFFFFFF, 1);
+				EntityHighlights.drawAt(client, graphics, base.center(), base.title() + " " + Math.round(distance(client, base)) + " m", color(base), -10);
+
+				if (base.status == BaseStore.Status.FOUND && base.structure == null) {
+					EntityHighlights.drawAt(client, graphics, base.center(), summary(base), 0xFFFFFF, 1);
+				}
 			}
 		}
 	}

@@ -35,6 +35,8 @@ public enum Feature {
 	/** Draws invisible players and mobs see-through. */
 	INVISIBLES("invisibles", () -> Items.GLASS),
 	EXPLOSIONS("explosions", () -> Items.TNT),
+	/** Sound and message when a player who is not a friend comes close. */
+	PLAYER_ALERT("player_alert", () -> Items.BELL),
 	/** What is in the storage under the crosshair. */
 	CONTAINER_INFO("container_info", () -> Items.CHEST),
 	/** Content of shulker boxes in their tooltip, in any inventory. On by default. */

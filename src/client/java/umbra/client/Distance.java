@@ -12,6 +12,7 @@ enum Distance {
 	SPAWN_ZONES(8, 32, 4, 16),
 	/** At its maximum there is no limit but the one of the server. */
 	TRACKER(16, 128, 8, 128),
+	PLAYER_ALERT(16, 128, 8, 64),
 	ITEM_NAMES(8, 64, 4, 32),
 	LOOK(4, 48, 4, 24),
 	HEALTH(8, 64, 4, 24);
@@ -39,8 +40,12 @@ enum Distance {
 	}
 
 	Component valueLabel() {
-		return this == TRACKER && value == max ? Component.translatable("distance.umbra.unlimited")
+		return isUnlimited() ? Component.translatable("distance.umbra.unlimited")
 				: Component.literal(value + (this == CAVES ? " chunks" : " m"));
+	}
+
+	boolean isUnlimited() {
+		return (this == TRACKER || this == PLAYER_ALERT) && value == max;
 	}
 
 	int value() {

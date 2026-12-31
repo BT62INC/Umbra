@@ -3,6 +3,7 @@ package umbra.client;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
+import java.util.TreeSet;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
@@ -27,6 +28,8 @@ final class Filters {
 
 	/** Unlike the others, nothing chosen means that nothing is shown. Only for the render thread, see {@link #searchedBlocks()}. */
 	static final Set<Block> BLOCKS = Collections.newSetFromMap(new IdentityHashMap<>());
+	/** Names of players who are never announced. */
+	static final Set<String> FRIENDS = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
 	private static volatile Set<Block> searchedBlocks = Set.of();
 
 	private Filters() {

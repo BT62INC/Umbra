@@ -7,6 +7,7 @@ import net.minecraft.resources.Identifier;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback;
@@ -65,6 +66,7 @@ public final class UmbraClient implements ClientModInitializer {
 			WardenAlert.tick(client);
 			EnderChestMemory.tick(client);
 			BaseFinder.tick(client);
+			PlayerAlert.tick(client);
 			Trail.tick(client);
 			tracker.tick(client.level);
 		});
@@ -74,6 +76,7 @@ public final class UmbraClient implements ClientModInitializer {
 		HudElementRegistry.addLast(id("warden_alert"), WardenAlert::render);
 		HudElementRegistry.addLast(id("explosions"), Explosions::render);
 		SeenMenus.register();
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> BaseStore.save());
 		AutoOpen.register();
 		// Without this the game crashes on tooltips it does not know.
 		TooltipComponentCallback.EVENT.register(data -> data instanceof ItemGrid.Tooltip tooltip ? tooltip : null);

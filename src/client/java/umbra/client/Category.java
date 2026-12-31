@@ -15,7 +15,7 @@ public enum Category {
 			Feature.BASE_FINDER),
 	LOOT("loot", () -> Items.CHEST, Feature.XRAY, Feature.CHESTS, Feature.BARRELS, Feature.MINECARTS, Feature.GROUND_ITEMS),
 	TRACKER("tracker", () -> Items.PLAYER_HEAD, Feature.PLAYERS, Feature.HOSTILE_MOBS, Feature.FRIENDLY_MOBS, Feature.NAMES, Feature.INVISIBLES,
-			Feature.EXPLOSIONS),
+			Feature.EXPLOSIONS, Feature.PLAYER_ALERT),
 	STORAGE("storage", () -> Items.SHULKER_BOX, Feature.CONTAINER_INFO, Feature.AUTO_OPEN, Feature.SHULKER_INFO, Feature.ENDER_CHEST_INFO),
 	INFO("info", () -> Items.SPYGLASS, Feature.VILLAGER_INFO, Feature.ENTITY_HEALTH, Feature.HORSE_INFO, Feature.GEAR_INFO),
 	MISC("misc", () -> Items.ENDER_EYE, Feature.FREECAM, Feature.INVENTORY_MOVE, Feature.FULLBRIGHT, Feature.NO_DARKNESS, Feature.CLEAR_VIEW, Feature.TRAIL);

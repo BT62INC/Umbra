@@ -30,6 +30,7 @@ enum Palette {
 	EXPLOSIONS(0xFF5020, false),
 	SEARCH(0xFF50A0, false),
 	BASES(0xFFD000, false),
+	SAVED_BASES(0x50FF70, false),
 	TRAIL(0x40C0FF, false);
 
 	private final int defaultRgb;

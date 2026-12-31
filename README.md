@@ -15,8 +15,8 @@ Clique au centre (ou clic droit) pour revenir. Relâche H pour fermer ; si tu vi
 
 Sous le menu rond, deux boutons :
 
-- **Panneau complet** : ouvre la deuxième interface, qui reste ouverte sans tenir la touche (Échap pour fermer). Neuf onglets, décrits plus bas : options, recherche, blocs, bases, blocs X-Ray, mobs suivis, items au sol, couleurs et distances.
-- **Tout réinitialiser** : remet tout comme à l'installation : options, blocs cherchés, blocs X-Ray, filtres, couleurs et distances. Il faut cliquer deux fois.
+- **Panneau complet** : ouvre la deuxième interface, qui reste ouverte sans tenir la touche (Échap pour fermer). Dix onglets, décrits plus bas : options, recherche, blocs, bases, blocs X-Ray, mobs suivis, items au sol, amis, couleurs et distances.
+- **Tout réinitialiser** : remet tout comme à l'installation : options, blocs cherchés, blocs X-Ray, filtres, amis, couleurs et distances (pas la liste des bases). Il faut cliquer deux fois.
 
 Tes choix sont gardés d'une partie à l'autre, dans `config/umbra.json` (sauf Freecam et la recherche en cours).
 
@@ -64,6 +64,7 @@ Les couleurs et les distances indiquées sont celles de base, tout se règle dan
 | **Pseudos** | activé de base ; désactivé, cache les noms du tracker et les pseudos affichés par le jeu |
 | **Invisibles** | les joueurs et mobs invisibles apparaissent en transparence (pas les porte-armures) |
 | **Explosions** | TNT allumée et creepers qui gonflent : compte à rebours, zone de dégâts, et alerte sous le viseur si tu es dedans |
+| **Alerte joueur** | un son et un message avec le pseudo quand un joueur arrive à moins de 64 blocs (réglable). Il est signalé à nouveau s'il revient après 30 secondes. Tes amis sont ignorés |
 
 ### H > Stockage
 
@@ -103,11 +104,19 @@ En solo, « Coffres & co » et « Villageois » marchent de loin et sont toujour
 
 ### Base finder
 
-Allume-le et voyage, par exemple en élytres : quand il trouve une base souterraine, tu as un son, un message, un cadre jaune avec une ligne jusqu'au ciel, et elle s'ajoute à la liste dans Panneau complet > Bases (avec les coordonnées, jusqu'à ta déconnexion).
+Allume-le et voyage, par exemple en élytres : quand il trouve une base souterraine, tu as un son, un message, un cadre jaune avec une ligne jusqu'au ciel (visibles à moins de 512 blocs), et elle s'ajoute dans Panneau complet > Bases :
 
+- **À trier** : ce qu'il vient de trouver. « Sauver » pour garder (tu peux taper un nom), « ✕ » pour supprimer.
+- **Sauvées** : tes bases, affichées en vert avec leur nom et la distance, à travers tout et de n'importe où dans la dimension, même quand le Base finder est éteint. Le bouton « Visible / Masquée » les cache une par une, « Nommer » change le nom, « ✕ » (deux clics) supprime.
+- **Supprimées** : elles n'apparaissent plus et ne sont plus signalées. « Remettre » en cas d'erreur.
+
+Tout est gardé après la déconnexion, séparément pour chaque monde et chaque serveur, dans `config/umbra-bases.json` sur ton PC. « Tout réinitialiser » n'y touche pas.
+
+- **Sensibilité** : faible = seulement les grosses bases, haute = la moindre petite cachette, avec plus d'erreurs.
+- **Structures** : signale aussi les cités antiques, chambres des épreuves, forts (portail de l'End), forteresses du Nether, bastions, cités de l'End et donjons. Éteins le bouton pour n'avoir que les bases.
 - Il regarde les coffres, tonneaux, shulkers, ender chests, tables d'enchantement, balises, fours, entonnoirs, lits, alambics, distributeurs, panneaux, villageois… à au moins 4 blocs sous la surface, et compte les points par zone. Quelques coffres seuls ne suffisent pas.
 - Il ne voit que les chunks envoyés par le serveur : si tu voles trop vite, ou si le serveur cache les blocs souterrains (anti-xray), il peut rater des bases. Les villageois ne sont connus que de près.
-- Il peut se tromper sur des structures naturelles (igloo avec cave, cité de l'End, grandes maisons de village…). Une base sans coffres ni machines est invisible pour lui.
+- Il peut se tromper sur des structures naturelles (igloo avec cave, grandes maisons de village…). Une base sans coffres ni machines est invisible pour lui.
 
 ### H > Panneau complet
 
@@ -116,12 +125,13 @@ Allume-le et voyage, par exemple en élytres : quand il trouve une base souterra
 | **Options** | toutes les options ci-dessus sur une seule page |
 | **Recherche** | tape un nom d'item ou un enchantement (« diamant », « raccommodage ») : les coffres qui en contiennent s'allument avec la quantité, même s'il est dans une shulker rangée dedans, et les villageois qui le vendent s'allument avec leur prix. « Effacer » pour arrêter |
 | **Blocs** | tape un nom (« améthyste », « ruche », « TNT ») et clique sur les blocs voulus : ils s'allument à travers les murs. Un bloc trop courant (pierre…) n'est pas montré là où il remplit plus d'un quart de la zone |
-| **Bases** | les bases trouvées par le Base finder, avec coordonnées et distance |
+| **Bases** | les bases trouvées par le Base finder : à trier, sauvées, supprimées (voir plus haut) |
 | **Blocs X-Ray** | choisis chaque minerai, coffres, tonneaux, spawners… Boutons « Tout » et « Rien » |
 | **Mobs suivis** | choisis les mobs suivis par le Tracker, par exemple seulement les creepers. Rien de choisi = tous |
 | **Items au sol** | choisis les items montrés par « Items au sol ». « Précieux » ajoute d'un coup diamant, netherite, élytres, totems… Rien de choisi = tous |
+| **Amis** | les joueurs ignorés par « Alerte joueur » : clique sur un joueur connecté, ou tape un pseudo puis « Ajouter » |
 | **Couleurs** | la couleur de chaque surlignage : 16 couleurs toutes prêtes ou un code comme `#FF8800` |
-| **Distances** | portée des grottes (2 à 10 chunks), des zones de spawn (8 à 32 blocs), du Tracker, des noms d'items au sol, de « Coffres & co » / « Villageois » et de la vie. Plus de chunks de grottes = plus de calcul |
+| **Distances** | portée des grottes (2 à 10 chunks), des zones de spawn (8 à 32 blocs), du Tracker, de l'alerte joueur, des noms d'items au sol, de « Coffres & co » / « Villageois » et de la vie. Plus de chunks de grottes = plus de calcul |
 
 En solo, la recherche lit tous les stockages et villageois chargés autour de toi. En multi, seulement les stockages que tu as déjà ouverts ou vus avec « Coffres & co », et les villageois que tu as ouverts, jusqu'à ta déconnexion. Les coffres dont le butin n'est pas encore généré, les ender chests et les minecarts ne sont pas cherchés.
 

@@ -64,6 +64,15 @@ final class Settings {
 					readIds(root, "tracked_mobs", id -> BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(id)).ifPresent(Filters.MOBS::add));
 					readIds(root, "ground_items", id -> BuiltInRegistries.ITEM.getOptional(Identifier.tryParse(id)).ifPresent(Filters.ITEMS::add));
 					readIds(root, "searched_blocks", id -> BuiltInRegistries.BLOCK.getOptional(Identifier.tryParse(id)).ifPresent(Filters.BLOCKS::add));
+					readIds(root, "friends", Filters.FRIENDS::add);
+
+					if (root.has("base_structures")) {
+						BaseFinder.structures = root.get("base_structures").getAsBoolean();
+					}
+
+					if (root.has("base_sensitivity")) {
+						BaseFinder.sensitivity = BaseFinder.Sensitivity.valueOf(root.get("base_sensitivity").getAsString());
+					}
 				}
 
 				if (root != null && root.has("colors")) {
@@ -137,6 +146,9 @@ final class Settings {
 		root.add("tracked_mobs", array(Filters.MOBS.stream().map(type -> BuiltInRegistries.ENTITY_TYPE.getKey(type).toString())));
 		root.add("ground_items", array(Filters.ITEMS.stream().map(item -> BuiltInRegistries.ITEM.getKey(item).toString())));
 		root.add("searched_blocks", array(Filters.BLOCKS.stream().map(block -> BuiltInRegistries.BLOCK.getKey(block).toString())));
+		root.add("friends", array(Filters.FRIENDS.stream()));
+		root.addProperty("base_structures", BaseFinder.structures);
+		root.addProperty("base_sensitivity", BaseFinder.sensitivity.name());
 		root.add("colors", colors);
 		root.add("distances", distances);
 
@@ -151,12 +163,15 @@ final class Settings {
 		}
 	}
 
-	/** Back to how the mod is when just installed. */
+	/** Back to how the mod is when just installed, except for the list of bases. */
 	static void reset() {
 		XRay.HIDDEN_GROUPS.clear();
 		Filters.MOBS.clear();
 		Filters.ITEMS.clear();
 		Filters.BLOCKS.clear();
+		Filters.FRIENDS.clear();
+		BaseFinder.structures = true;
+		BaseFinder.sensitivity = BaseFinder.Sensitivity.NORMAL;
 		Filters.updateSearchedBlocks();
 
 		for (Palette color : Palette.values()) {
