@@ -32,7 +32,9 @@ public enum Feature {
 	ENTITY_HEALTH("entity_health", () -> Items.GOLDEN_APPLE),
 	FREECAM("freecam", () -> Items.ENDER_EYE),
 	INVENTORY_MOVE("inventory_move", () -> Items.LEATHER_BOOTS),
-	FULLBRIGHT("fullbright", () -> Items.GLOWSTONE);
+	FULLBRIGHT("fullbright", () -> Items.GLOWSTONE),
+	/** Hides the darkness effect of wardens and sculk shriekers. */
+	NO_DARKNESS("no_darkness", () -> Items.ECHO_SHARD);
 
 	private static final EnumSet<Feature> ENABLED = EnumSet.of(NAMES, AUTO_OPEN);
 

@@ -44,5 +44,6 @@
 	"info.umbra.out_of_stock": "sold out",
 	"info.umbra.villager": "%s - %s (lvl %s)",
 	"feature.umbra.auto_open": "Auto open",
-	"info.umbra.come_closer": "Come closer or open it"
+	"info.umbra.come_closer": "Come closer or open it",
+	"feature.umbra.no_darkness": "No Darkness"
 }

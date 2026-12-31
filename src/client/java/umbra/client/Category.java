@@ -14,7 +14,7 @@ public enum Category {
 	LOOT("loot", () -> Items.CHEST, Feature.XRAY, Feature.CHESTS, Feature.BARRELS, Feature.MINECARTS, Feature.GROUND_ITEMS),
 	TRACKER("tracker", () -> Items.PLAYER_HEAD, Feature.PLAYERS, Feature.HOSTILE_MOBS, Feature.FRIENDLY_MOBS, Feature.NAMES),
 	INFO("info", () -> Items.SPYGLASS, Feature.CONTAINER_INFO, Feature.AUTO_OPEN, Feature.VILLAGER_INFO, Feature.ENTITY_HEALTH),
-	MISC("misc", () -> Items.ENDER_EYE, Feature.FREECAM, Feature.INVENTORY_MOVE, Feature.FULLBRIGHT);
+	MISC("misc", () -> Items.ENDER_EYE, Feature.FREECAM, Feature.INVENTORY_MOVE, Feature.FULLBRIGHT, Feature.NO_DARKNESS);
 
 	private final String id;
 	private final Supplier<ItemLike> icon;

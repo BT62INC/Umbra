@@ -67,6 +67,7 @@ En solo, « Contenu » et « Villageois » marchent de loin et sont toujours à 
 | **Freecam** | la caméra se déplace seule (mêmes touches que le vol, sprint = plus vite), ton perso ne bouge pas |
 | **Inventory Move** | marcher, sauter et sprinter avec l'inventaire, un coffre, etc. ouvert (sauf en écrivant dans une case de texte) |
 | **Fullbright** | tout est éclairé au maximum, même dans le noir |
+| **No Darkness** | enlève l'obscurité donnée par le Warden et les Sculk Shriekers (brouillard et écran qui s'assombrit). L'effet reste affiché dans l'inventaire |
 
 ### Ailleurs
 
