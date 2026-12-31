@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="Umbra" width="650"></p>
+
 # Umbra
 
 Mod Fabric côté client pour Minecraft 1.21.11 : un menu rond pour voir les grottes, le sculk, les coffres et les joueurs à travers les blocs, avec X-Ray et freecam. Rien à installer sur le serveur.
