@@ -19,9 +19,12 @@ public enum Feature {
 	BARRELS("barrels", () -> Items.BARREL),
 	MINECARTS("minecarts", () -> Items.CHEST_MINECART),
 	PLAYERS("players", () -> Items.COMPASS),
-	/** On by default: switching it off hides the names of other players, the game's own ones included. */
+	HOSTILE_MOBS("hostile_mobs", () -> Items.ZOMBIE_HEAD),
+	FRIENDLY_MOBS("friendly_mobs", () -> Items.WHEAT),
+	/** On by default: switching it off hides tracker labels, and the names the game shows above players. */
 	NAMES("names", () -> Items.NAME_TAG),
-	FREECAM("freecam", () -> Items.ENDER_EYE);
+	FREECAM("freecam", () -> Items.ENDER_EYE),
+	INVENTORY_MOVE("inventory_move", () -> Items.LEATHER_BOOTS);
 
 	private static final EnumSet<Feature> ENABLED = EnumSet.of(NAMES);
 
@@ -65,12 +68,12 @@ public enum Feature {
 		switch (this) {
 			case XRAY -> XRay.setActive(on);
 			case FREECAM -> Freecam.setActive(on);
-			case PLAYERS, NAMES, MINECARTS -> { }
+			case PLAYERS, HOSTILE_MOBS, FRIENDLY_MOBS, NAMES, MINECARTS, INVENTORY_MOVE -> { }
 			default -> HighlightTracker.INSTANCE.onLayersChanged();
 		}
 
 		// Seen from inside a block or through removed ones, the game would wrongly skip hidden chunks.
 		client.smartCull = !XRAY.enabled() && !FREECAM.enabled();
-		FeatureToast.show(client.getToastManager(), this);
+		UmbraToast.show(client.getToastManager(), this);
 	}
 }

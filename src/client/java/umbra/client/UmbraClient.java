@@ -29,6 +29,7 @@ public final class UmbraClient implements ClientModInitializer {
 		HighlightTracker tracker = HighlightTracker.INSTANCE;
 		ClientChunkEvents.CHUNK_LOAD.register(tracker::onChunkLoad);
 		ClientChunkEvents.CHUNK_UNLOAD.register(tracker::onChunkUnload);
+		ClientTickEvents.START_CLIENT_TICK.register(HeldKeys::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			boolean pressed = false;
 
@@ -40,10 +41,12 @@ public final class UmbraClient implements ClientModInitializer {
 				client.setScreen(new RadialMenuScreen());
 			}
 
+			UpdateChecker.tick(client);
 			Freecam.tick(client);
 			tracker.tick(client.level);
 		});
 		WorldRenderEvents.END_MAIN.register(HighlightRenderer::render);
-		HudElementRegistry.addFirst(id("player_labels"), EntityHighlights::renderLabels);
+		HudElementRegistry.addFirst(id("tracker_labels"), EntityHighlights::renderLabels);
+		UpdateChecker.start();
 	}
 }

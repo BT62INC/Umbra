@@ -10,7 +10,6 @@
 	"toast.umbra.off": "Disabled",
 	"category.umbra.caves": "Caves",
 	"category.umbra.loot": "Loot",
-	"category.umbra.players": "Players",
 	"feature.umbra.sculk": "Sculk caves",
 	"feature.umbra.sculk_blocks": "Shriekers",
 	"feature.umbra.caves": "All caves",
@@ -18,7 +17,15 @@
 	"feature.umbra.chests": "Chests",
 	"feature.umbra.barrels": "Barrels",
 	"feature.umbra.minecarts": "Minecarts",
-	"feature.umbra.players": "Tracker",
+	"feature.umbra.players": "Players",
 	"feature.umbra.names": "Names",
-	"feature.umbra.freecam": "Freecam"
+	"feature.umbra.freecam": "Freecam",
+	"category.umbra.tracker": "Tracker",
+	"category.umbra.movement": "Movement",
+	"feature.umbra.hostile_mobs": "Hostile mobs",
+	"feature.umbra.friendly_mobs": "Friendly mobs",
+	"feature.umbra.inventory_move": "Inventory Move",
+	"toast.umbra.update": "Update available!",
+	"message.umbra.update": "Umbra %s is available. %s",
+	"message.umbra.update.link": "[Download]"
 }

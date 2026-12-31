@@ -23,9 +23,14 @@ La touche se change dans Options > Contrôles > Assignation des touches, catégo
 | Butin | Coffres | coffres en jaune, ender chests en violet |
 | Butin | Tonneaux | tonneaux en marron |
 | Butin | Minecarts | toutes les sortes, en blanc |
-| Joueurs | Tracker | cadre rouge et trait vers chaque joueur |
-| Joueurs | Pseudos | activé de base ; désactivé, cache tous les pseudos des joueurs, ceux du jeu compris |
-| Freecam | | la caméra se déplace seule (mêmes touches que le vol, sprint = plus vite), ton perso ne bouge pas |
+| Tracker | Joueurs | cadre rouge, trait, nom et distance |
+| Tracker | Mobs hostiles | pareil, en orange |
+| Tracker | Mobs amicaux | pareil, en vert (les neutres comme les loups aussi) |
+| Tracker | Pseudos | activé de base ; désactivé, cache les noms du tracker et les pseudos affichés par le jeu |
+| Mouvement | Freecam | la caméra se déplace seule (mêmes touches que le vol, sprint = plus vite), ton perso ne bouge pas |
+| Mouvement | Inventory Move | marcher, sauter et sprinter avec l'inventaire, un coffre, etc. ouvert (sauf en écrivant dans une case de texte) |
+
+Au lancement, Umbra demande à GitHub s'il existe une version plus récente et te prévient en jeu avec un lien. Rien n'est téléchargé tout seul.
 
 ## Installer
 
@@ -35,7 +40,7 @@ La touche se change dans Options > Contrôles > Assignation des touches, catégo
 
 ## À savoir
 
-- Le mod ne montre que ce que le serveur a envoyé : chunks chargés, joueurs et minecarts assez proches.
+- Le mod ne montre que ce que le serveur a envoyé : chunks chargés, joueurs, mobs et minecarts assez proches.
 - « Grottes » = l'air situé au moins 5 blocs sous la surface : une grande cave de maison peut donc être surlignée.
 - Ces fonctions sont considérées comme de la triche sur la plupart des serveurs multijoueurs.
 

@@ -7,38 +7,49 @@ import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 
 /** Same look as an advancement, in the top right corner. */
-final class FeatureToast implements Toast {
+final class UmbraToast implements Toast {
 	private static final Identifier BACKGROUND = Identifier.withDefaultNamespace("toast/advancement");
-	private static final long DISPLAY_TIME_MS = 2500;
 
-	private final Feature feature;
-	private boolean on;
+	private final Object token;
+	private final Component text;
+	private final ItemStack icon;
+	private final long displayTimeMs;
+	private Component title;
+	private int titleColor;
 	private boolean changed;
 	private long shownSince;
 	private Visibility visibility = Visibility.SHOW;
 
-	private FeatureToast(Feature feature) {
-		this.feature = feature;
-		this.on = feature.enabled();
+	UmbraToast(Object token, Component title, int titleColor, Component text, ItemStack icon, long displayTimeMs) {
+		this.token = token;
+		this.title = title;
+		this.titleColor = titleColor;
+		this.text = text;
+		this.icon = icon;
+		this.displayTimeMs = displayTimeMs;
 	}
 
 	/** Switching the same thing again updates its toast instead of stacking another one. */
 	static void show(ToastManager toasts, Feature feature) {
-		FeatureToast current = toasts.getToast(FeatureToast.class, feature);
+		Component title = Component.translatable(feature.enabled() ? "toast.umbra.on" : "toast.umbra.off");
+		int titleColor = feature.enabled() ? 0xFF55FF55 : 0xFFFF5555;
+		UmbraToast current = toasts.getToast(UmbraToast.class, feature);
 
 		if (current != null && current.visibility == Visibility.SHOW) {
-			current.on = feature.enabled();
+			current.title = title;
+			current.titleColor = titleColor;
 			current.changed = true;
 		} else {
-			toasts.addToast(new FeatureToast(feature));
+			toasts.addToast(new UmbraToast(feature, title, titleColor, feature.label(), feature.icon(), 2500));
 		}
 	}
 
 	@Override
 	public Object getToken() {
-		return feature;
+		return token;
 	}
 
 	@Override
@@ -53,14 +64,14 @@ final class FeatureToast implements Toast {
 			shownSince = visibleTime;
 		}
 
-		visibility = visibleTime - shownSince >= DISPLAY_TIME_MS * toasts.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
+		visibility = visibleTime - shownSince >= displayTimeMs * toasts.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
 	}
 
 	@Override
 	public void render(GuiGraphics graphics, Font font, long visibleTime) {
 		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND, 0, 0, width(), height());
-		graphics.drawString(font, Component.translatable(on ? "toast.umbra.on" : "toast.umbra.off"), 30, 7, on ? 0xFF55FF55 : 0xFFFF5555, false);
-		graphics.drawString(font, feature.label(), 30, 18, 0xFFFFFFFF, false);
-		graphics.renderFakeItem(feature.icon(), 8, 8);
+		graphics.drawString(font, title, 30, 7, titleColor, false);
+		graphics.drawString(font, text, 30, 18, 0xFFFFFFFF, false);
+		graphics.renderFakeItem(icon, 8, 8);
 	}
 }

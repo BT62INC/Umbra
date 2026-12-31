@@ -10,7 +10,6 @@
 	"toast.umbra.off": "Désactivé",
 	"category.umbra.caves": "Grottes",
 	"category.umbra.loot": "Butin",
-	"category.umbra.players": "Joueurs",
 	"feature.umbra.sculk": "Grottes sculk",
 	"feature.umbra.sculk_blocks": "Hurleurs",
 	"feature.umbra.caves": "Toutes",
@@ -18,7 +17,15 @@
 	"feature.umbra.chests": "Coffres",
 	"feature.umbra.barrels": "Tonneaux",
 	"feature.umbra.minecarts": "Minecarts",
-	"feature.umbra.players": "Tracker",
+	"feature.umbra.players": "Joueurs",
 	"feature.umbra.names": "Pseudos",
-	"feature.umbra.freecam": "Freecam"
+	"feature.umbra.freecam": "Freecam",
+	"category.umbra.tracker": "Tracker",
+	"category.umbra.movement": "Mouvement",
+	"feature.umbra.hostile_mobs": "Mobs hostiles",
+	"feature.umbra.friendly_mobs": "Mobs amicaux",
+	"feature.umbra.inventory_move": "Inventory Move",
+	"toast.umbra.update": "Mise à jour dispo !",
+	"message.umbra.update": "Umbra %s est disponible. %s",
+	"message.umbra.update.link": "[Télécharger]"
 }

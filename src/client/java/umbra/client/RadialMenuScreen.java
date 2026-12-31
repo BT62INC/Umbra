@@ -1,6 +1,6 @@
 package umbra.client;
 
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -8,7 +8,6 @@ import com.mojang.blaze3d.platform.NativeImage;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -77,14 +76,7 @@ public final class RadialMenuScreen extends Screen {
 			return page.features().stream().map(feature -> new Entry(null, feature)).toList();
 		}
 
-		List<Entry> entries = new ArrayList<>();
-
-		for (Category category : Category.values()) {
-			entries.add(new Entry(category, null));
-		}
-
-		entries.add(new Entry(null, Feature.FREECAM));
-		return entries;
+		return Arrays.stream(Category.values()).map(category -> new Entry(category, null)).toList();
 	}
 
 	private void openPage(@Nullable Category newPage) {
@@ -176,7 +168,7 @@ public final class RadialMenuScreen extends Screen {
 
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		keepWalking();
+		HeldKeys.updateMovement(minecraft, true);
 		updateHovered(mouseX, mouseY);
 		paint();
 
@@ -225,28 +217,10 @@ public final class RadialMenuScreen extends Screen {
 		}
 	}
 
-	/** Opening a screen normally releases every key: keep the player moving while choosing. */
-	private void keepWalking() {
-		for (KeyMapping key : new KeyMapping[] {minecraft.options.keyUp, minecraft.options.keyDown, minecraft.options.keyLeft,
-				minecraft.options.keyRight, minecraft.options.keyJump}) {
-			key.setDown(isHeld(key));
-		}
-	}
-
-	private boolean isHeld(KeyMapping mapping) {
-		InputConstants.Key key = KeyBindingHelper.getBoundKeyOf(mapping);
-
-		return switch (key.getType()) {
-			case KEYSYM -> key.getValue() != InputConstants.UNKNOWN.getValue() && InputConstants.isKeyDown(minecraft.getWindow(), key.getValue());
-			case MOUSE -> GLFW.glfwGetMouseButton(minecraft.getWindow().handle(), key.getValue()) == GLFW.GLFW_PRESS;
-			default -> false;
-		};
-	}
-
 	@Override
 	public void tick() {
 		// The key can be released before the menu has opened: no release event then.
-		if (KeyBindingHelper.getBoundKeyOf(UmbraClient.MENU).getType() != InputConstants.Type.SCANCODE && !isHeld(UmbraClient.MENU)) {
+		if (KeyBindingHelper.getBoundKeyOf(UmbraClient.MENU).getType() != InputConstants.Type.SCANCODE && !HeldKeys.isHeld(minecraft, UmbraClient.MENU)) {
 			choose();
 		}
 	}

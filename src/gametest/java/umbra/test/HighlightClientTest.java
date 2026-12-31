@@ -285,7 +285,7 @@ public class HighlightClientTest implements FabricClientGameTest {
 			int index = category.features().indexOf(feature);
 
 			if (index >= 0) {
-				aim(context, category.ordinal(), Category.values().length + 1, 100);
+				aim(context, category.ordinal(), Category.values().length, 100);
 				context.getInput().pressMouse(0);
 				context.waitTick();
 				aim(context, 0, 1, 0);
@@ -293,8 +293,6 @@ public class HighlightClientTest implements FabricClientGameTest {
 				return;
 			}
 		}
-
-		aim(context, Category.values().length, Category.values().length + 1, 100);
 	}
 
 	private static void aim(ClientGameTestContext context, int index, int count, double radius) {

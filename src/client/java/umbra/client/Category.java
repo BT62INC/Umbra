@@ -12,7 +12,8 @@ import net.minecraft.world.level.ItemLike;
 public enum Category {
 	CAVES("caves", () -> Items.POINTED_DRIPSTONE, Feature.CAVES, Feature.SCULK, Feature.SCULK_BLOCKS),
 	LOOT("loot", () -> Items.CHEST, Feature.XRAY, Feature.CHESTS, Feature.BARRELS, Feature.MINECARTS),
-	PLAYERS("players", () -> Items.PLAYER_HEAD, Feature.PLAYERS, Feature.NAMES);
+	TRACKER("tracker", () -> Items.PLAYER_HEAD, Feature.PLAYERS, Feature.HOSTILE_MOBS, Feature.FRIENDLY_MOBS, Feature.NAMES),
+	MOVEMENT("movement", () -> Items.ENDER_EYE, Feature.FREECAM, Feature.INVENTORY_MOVE);
 
 	private final String id;
 	private final Supplier<ItemLike> icon;
