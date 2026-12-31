@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "umbra.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["AvatarRendererMixin", "CameraMixin", "ClientLevelMixin", "GameRendererMixin", "KeyboardInputMixin", "LevelRendererMixin", "MinecraftMixin", "MouseHandlerMixin", "RenderSectionRegionMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

@@ -1,0 +1,7 @@
+{
+	"required": false,
+	"package": "umbra.client.mixin.sodium",
+	"plugin": "umbra.client.mixin.sodium.SodiumMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["LevelSliceMixin"]
+}

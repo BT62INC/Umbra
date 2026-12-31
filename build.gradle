@@ -1,0 +1,117 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+base {
+	archivesName = 'umbra-mc1.21.11'
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"umbra" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+// Tests automatiques dans un vrai client :
+//   ./gradlew runClientGameTest          (grotte construite)
+//   ./gradlew runClientGameTestNatural   (monde naturel)
+//   ./gradlew runProductionClientGameTest (le jar final, comme avec le launcher)
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'umbra-test'
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = false
+	}
+}
+
+loom.runs {
+	clientGameTest {
+		property 'umbra.test', 'built'
+	}
+	register('clientGameTestNatural') {
+		inherit clientGameTest
+		runDir 'build/run/clientGameTestNatural'
+		property 'umbra.test', 'natural'
+		// Le mode synchronisé de l'API de test plante quand beaucoup de chunks sont générés.
+		property 'fabric.client.gametest.disableNetworkSynchronizer', 'true'
+	}
+}
+
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
+}
+
+dependencies {
+	// Pour compiler le X-Ray compatible Sodium. Avec -PavecSodium, le jeu de test se lance aussi avec.
+	modCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
+	if (project.hasProperty('avecSodium')) {
+		modLocalRuntime "maven.modrinth:sodium:${project.sodium_version}"
+		productionRuntimeMods "maven.modrinth:sodium:${project.sodium_version}"
+	}
+
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods fabricApi.module("fabric-client-gametest-api-v1", project.fabric_api_version)
+}
+
+tasks.register('gametestJar', Jar) {
+	from sourceSets.gametest.output
+	archiveClassifier = 'gametest-dev'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = tasks.gametestJar.archiveFile
+	classpath.from sourceSets.gametest.compileClasspath
+	archiveClassifier = 'gametest'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+	addNestedDependencies = false
+}
+
+tasks.register('runProductionClientGameTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.from tasks.remapGametestJar
+	jvmArgs.add '-Dfabric.client.gametest'
+	jvmArgs.add '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+	runDir = layout.buildDirectory.dir('run/production')
+	javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	// Gradle tourne avec Java 25 (Loom), le mod et le jeu avec Java 21.
+	toolchain.languageVersion = JavaLanguageVersion.of(21)
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
