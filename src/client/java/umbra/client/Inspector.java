@@ -64,6 +64,8 @@ final class Inspector {
 	private static @Nullable LookTarget target;
 	private static @Nullable Content content;
 	private static int refreshIn;
+	private static int lookedTicks;
+	private static boolean opened;
 
 	private Inspector() {
 	}
@@ -77,12 +79,23 @@ final class Inspector {
 			target = found;
 			content = null;
 			refreshIn = 0;
+			lookedTicks = 0;
+			opened = false;
+		}
+
+		// In singleplayer the content is read from the world, there is nothing to open.
+		if (target != null && !(target instanceof LookTarget.Villager) && !opened && client.getSingleplayerServer() == null) {
+			opened = AutoOpen.open(client, target, lookedTicks++);
 		}
 
 		if (target != null && refreshIn-- <= 0) {
 			refreshIn = REFRESH_TICKS;
 			refresh(client, target);
 		}
+	}
+
+	static void refreshNow() {
+		refreshIn = 0;
 	}
 
 	private static void refresh(Minecraft client, LookTarget wanted) {
@@ -129,7 +142,8 @@ final class Inspector {
 		}
 
 		Content seen = SeenMenus.get(wanted);
-		return seen != null ? seen : Content.unknown("info.umbra.unknown");
+		return seen != null ? seen : Content.unknown(!(wanted instanceof LookTarget.Villager) && Feature.AUTO_OPEN.enabled()
+				? "info.umbra.come_closer" : "info.umbra.unknown");
 	}
 
 	private static @Nullable Content fromServer(IntegratedServer server, @Nullable ServerPlayer player, LookTarget wanted) {

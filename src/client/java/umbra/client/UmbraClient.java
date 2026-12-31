@@ -9,6 +9,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 
@@ -44,6 +45,7 @@ public final class UmbraClient implements ClientModInitializer {
 			UpdateChecker.tick(client);
 			Freecam.tick(client);
 			SeenMenus.tick(client);
+			AutoOpen.tick(client);
 			Inspector.tick(client);
 			EntityHighlights.tick(client);
 			tracker.tick(client.level);
@@ -52,6 +54,9 @@ public final class UmbraClient implements ClientModInitializer {
 		HudElementRegistry.addFirst(id("tracker_labels"), EntityHighlights::renderLabels);
 		HudElementRegistry.addLast(id("look_info"), Inspector::render);
 		SeenMenus.register();
+		AutoOpen.register();
+		// Without this the game crashes on tooltips it does not know.
+		TooltipComponentCallback.EVENT.register(data -> data instanceof ItemGrid.Tooltip tooltip ? tooltip : null);
 		UpdateChecker.start();
 	}
 }

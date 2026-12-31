@@ -42,5 +42,7 @@
 	"info.umbra.no_trades": "No trades",
 	"info.umbra.trades_not_generated": "Trades not generated yet",
 	"info.umbra.out_of_stock": "sold out",
-	"info.umbra.villager": "%s - %s (lvl %s)"
+	"info.umbra.villager": "%s - %s (lvl %s)",
+	"feature.umbra.auto_open": "Auto open",
+	"info.umbra.come_closer": "Come closer or open it"
 }

@@ -48,10 +48,6 @@ public final class ItemGrid {
 
 	/** Content of a shulker box (or any storage item) for its tooltip, or null to leave the tooltip alone. */
 	public static @Nullable TooltipComponent tooltip(ItemStack stack) {
-		if (!Feature.CONTAINER_INFO.enabled()) {
-			return null;
-		}
-
 		ItemContainerContents contents = stack.get(DataComponents.CONTAINER);
 
 		if (contents == null || !contents.nonEmptyItems().iterator().hasNext()

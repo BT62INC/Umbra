@@ -13,7 +13,7 @@ public enum Category {
 	CAVES("caves", () -> Items.POINTED_DRIPSTONE, Feature.CAVES, Feature.SCULK, Feature.SCULK_BLOCKS),
 	LOOT("loot", () -> Items.CHEST, Feature.XRAY, Feature.CHESTS, Feature.BARRELS, Feature.MINECARTS, Feature.GROUND_ITEMS),
 	TRACKER("tracker", () -> Items.PLAYER_HEAD, Feature.PLAYERS, Feature.HOSTILE_MOBS, Feature.FRIENDLY_MOBS, Feature.NAMES),
-	INFO("info", () -> Items.SPYGLASS, Feature.CONTAINER_INFO, Feature.VILLAGER_INFO, Feature.ENTITY_HEALTH),
+	INFO("info", () -> Items.SPYGLASS, Feature.CONTAINER_INFO, Feature.AUTO_OPEN, Feature.VILLAGER_INFO, Feature.ENTITY_HEALTH),
 	MISC("misc", () -> Items.ENDER_EYE, Feature.FREECAM, Feature.INVENTORY_MOVE, Feature.FULLBRIGHT);
 
 	private final String id;
@@ -38,8 +38,8 @@ public enum Category {
 		return new ItemStack(icon.get());
 	}
 
-	/** Names are shown by default, which does not make the category "in use". */
+	/** Options that are on by default do not make the category "in use". */
 	boolean inUse() {
-		return features.stream().anyMatch(feature -> feature != Feature.NAMES && feature.enabled());
+		return features.stream().anyMatch(feature -> !feature.onByDefault() && feature.enabled());
 	}
 }

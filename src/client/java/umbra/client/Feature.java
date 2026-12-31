@@ -24,15 +24,17 @@ public enum Feature {
 	FRIENDLY_MOBS("friendly_mobs", () -> Items.WHEAT),
 	/** On by default: switching it off hides tracker labels, and the names the game shows above players. */
 	NAMES("names", () -> Items.NAME_TAG),
-	/** What is in the storage under the crosshair, and in shulker boxes in the inventory. */
+	/** What is in the storage under the crosshair. */
 	CONTAINER_INFO("container_info", () -> Items.SHULKER_BOX),
+	/** On by default, but only acts while CONTAINER_INFO is on. */
+	AUTO_OPEN("auto_open", () -> Items.TRIPWIRE_HOOK),
 	VILLAGER_INFO("villager_info", () -> Items.EMERALD),
 	ENTITY_HEALTH("entity_health", () -> Items.GOLDEN_APPLE),
 	FREECAM("freecam", () -> Items.ENDER_EYE),
 	INVENTORY_MOVE("inventory_move", () -> Items.LEATHER_BOOTS),
 	FULLBRIGHT("fullbright", () -> Items.GLOWSTONE);
 
-	private static final EnumSet<Feature> ENABLED = EnumSet.of(NAMES);
+	private static final EnumSet<Feature> ENABLED = EnumSet.of(NAMES, AUTO_OPEN);
 
 	private final String id;
 	private final Supplier<ItemLike> icon;
@@ -40,6 +42,10 @@ public enum Feature {
 	Feature(String id, Supplier<ItemLike> icon) {
 		this.id = id;
 		this.icon = icon;
+	}
+
+	boolean onByDefault() {
+		return this == NAMES || this == AUTO_OPEN;
 	}
 
 	public Component label() {

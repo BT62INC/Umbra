@@ -42,5 +42,7 @@
 	"info.umbra.no_trades": "Aucun échange",
 	"info.umbra.trades_not_generated": "Échanges pas encore générés",
 	"info.umbra.out_of_stock": "épuisé",
-	"info.umbra.villager": "%s - %s (niv. %s)"
+	"info.umbra.villager": "%s - %s (niv. %s)",
+	"feature.umbra.auto_open": "Ouverture auto",
+	"info.umbra.come_closer": "Approche-toi ou ouvre-le"
 }
