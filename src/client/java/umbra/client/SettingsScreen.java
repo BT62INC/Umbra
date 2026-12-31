@@ -35,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
 /** Second interface, which stays open: every option on one page, then one page for each thing that can be adjusted. */
 public final class SettingsScreen extends Screen {
 	private enum Tab {
-		OPTIONS, SEARCH, BLOCKS, BASES, XRAY, MOBS, ITEMS, FRIENDS, COLORS, DISTANCES;
+		OPTIONS, SEARCH, BLOCKS, BASES, XRAY, MOBS, ITEMS, FRIENDS, COLORS, DISTANCES, LANGUAGE;
 
 		Component label() {
 			return Component.translatable("tab.umbra." + name().toLowerCase(Locale.ROOT));
@@ -44,7 +44,8 @@ public final class SettingsScreen extends Screen {
 
 	private static final int PADDING = 8;
 	private static final int TAB_WIDTH = 76;
-	private static final int TAB_HEIGHT = 17;
+	private static final int TAB_HEIGHT = 16;
+	private static final int TAB_GAP = 2;
 	private static final int TOOLBAR_HEIGHT = 22;
 	private static final int CELL_HEIGHT = 20;
 	private static final int GAP = 3;
@@ -127,12 +128,12 @@ public final class SettingsScreen extends Screen {
 		headers.clear();
 
 		for (Tab each : Tab.values()) {
-			buttons.add(new Cell(left + PADDING, top + PADDING + each.ordinal() * (TAB_HEIGHT + GAP), TAB_WIDTH, TAB_HEIGHT, null, each.label(),
+			buttons.add(new Cell(left + PADDING, top + PADDING + each.ordinal() * (TAB_HEIGHT + TAB_GAP), TAB_WIDTH, TAB_HEIGHT, null, each.label(),
 					() -> tab == each, () -> openTab(each)));
 		}
 
 		int toolbar = top + PADDING;
-		listTop = tab == Tab.OPTIONS ? toolbar : tab == Tab.COLORS || tab == Tab.BASES ? toolbar + 2 * TOOLBAR_HEIGHT : toolbar + TOOLBAR_HEIGHT;
+		listTop = tab == Tab.OPTIONS || tab == Tab.LANGUAGE ? toolbar : tab == Tab.COLORS || tab == Tab.BASES ? toolbar + 2 * TOOLBAR_HEIGHT : toolbar + TOOLBAR_HEIGHT;
 		hexBox = null;
 		dragged = null;
 
@@ -147,6 +148,7 @@ public final class SettingsScreen extends Screen {
 			case FRIENDS -> initFriends(toolbar);
 			case COLORS -> initColors(toolbar);
 			case DISTANCES -> initDistances(toolbar);
+			case LANGUAGE -> initLanguage();
 		}
 
 		scroll = Mth.clamp(scroll, 0, maxScroll());
@@ -598,6 +600,30 @@ public final class SettingsScreen extends Screen {
 			applyDistances();
 		}));
 		listHeight = Distance.values().length * SLIDER_HEIGHT;
+	}
+
+	private void initLanguage() {
+		headers.add(new Header(0, Component.translatable("menu.umbra.language.help")));
+		languageCell(0, 13, innerWidth(), UmbraLanguage.AUTO, Component.translatable("menu.umbra.language.auto"));
+		int columns = 2;
+		int cellWidth = (innerWidth() - GAP) / columns;
+		int first = 13 + CELL_HEIGHT + GAP;
+		List<UmbraLanguage.Choice> languages = UmbraLanguage.CHOICES;
+
+		for (int i = 0; i < languages.size(); i++) {
+			UmbraLanguage.Choice language = languages.get(i);
+			languageCell(i % columns * (cellWidth + GAP), first + i / columns * (CELL_HEIGHT + GAP), cellWidth, language.code(), Component.literal(language.name()));
+		}
+
+		listHeight = first + (languages.size() + columns - 1) / columns * (CELL_HEIGHT + GAP);
+	}
+
+	private void languageCell(int x, int y, int width, String code, Component name) {
+		cells.add(new Cell(x, y, width, CELL_HEIGHT, null, name, () -> UmbraLanguage.chosen().equals(code), () -> {
+			UmbraLanguage.choose(code);
+			Settings.save();
+			rebuildWidgets();
+		}));
 	}
 
 	private void applyDistances() {

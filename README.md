@@ -15,8 +15,8 @@ Clique au centre (ou clic droit) pour revenir. Relâche H pour fermer ; si tu vi
 
 Sous le menu rond, deux boutons :
 
-- **Panneau complet** : ouvre la deuxième interface, qui reste ouverte sans tenir la touche (Échap pour fermer). Dix onglets, décrits plus bas : options, recherche, blocs, bases, blocs X-Ray, mobs suivis, items au sol, amis, couleurs et distances.
-- **Tout réinitialiser** : remet tout comme à l'installation : options, blocs cherchés, blocs X-Ray, filtres, amis, couleurs et distances (pas la liste des bases). Il faut cliquer deux fois.
+- **Panneau complet** : ouvre la deuxième interface, qui reste ouverte sans tenir la touche (Échap pour fermer). Onze onglets, décrits plus bas : options, recherche, blocs, bases, blocs X-Ray, mobs suivis, items au sol, amis, couleurs, distances et langue.
+- **Tout réinitialiser** : remet tout comme à l'installation : options, blocs cherchés, blocs X-Ray, filtres, amis, couleurs, distances et langue (pas la liste des bases). Il faut cliquer deux fois.
 
 Tes choix sont gardés d'une partie à l'autre, dans `config/umbra.json` (sauf Freecam et la recherche en cours).
 
@@ -140,6 +140,7 @@ Tout est gardé après la déconnexion, séparément pour chaque monde et chaque
 | **Amis** | les joueurs ignorés par « Alerte joueur » : clique sur un joueur connecté, ou tape un pseudo puis « Ajouter » |
 | **Couleurs** | la couleur de chaque surlignage : 16 couleurs toutes prêtes ou un code comme `#FF8800` |
 | **Distances** | portée des grottes (2 à 10 chunks), des zones de spawn (8 à 32 blocs), du Tracker, des alertes joueur et creeper, des noms d'items au sol, de « Coffres & co » / « Villageois » et de la vie. Plus de chunks de grottes = plus de calcul |
+| **Langue** | la langue des textes d'Umbra : celle du jeu (de base), anglais, français, espagnol, allemand, italien, portugais, polonais ou russe. Les noms d'items, de blocs et de mobs restent dans la langue du jeu |
 
 En solo, la recherche lit tous les stockages et villageois chargés autour de toi. En multi, seulement les stockages que tu as déjà ouverts ou vus avec « Coffres & co », et les villageois que tu as ouverts, jusqu'à ta déconnexion. Les coffres dont le butin n'est pas encore généré, les ender chests et les minecarts ne sont pas cherchés.
 

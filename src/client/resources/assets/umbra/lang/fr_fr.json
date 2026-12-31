@@ -187,5 +187,8 @@
 	"color.umbra.beacons": "Portée balises",
 	"distance.umbra.creeper_alert": "Alerte creeper",
 	"toast.umbra.creeper": "Creeper !",
-	"toast.umbra.creeper.distance": "à %s m de toi"
+	"toast.umbra.creeper.distance": "à %s m de toi",
+	"tab.umbra.language": "Langue",
+	"menu.umbra.language.auto": "Comme le jeu",
+	"menu.umbra.language.help": "Les noms d'items, de blocs et de mobs restent dans la langue du jeu"
 }

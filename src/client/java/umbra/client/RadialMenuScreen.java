@@ -59,10 +59,15 @@ public final class RadialMenuScreen extends Screen {
 	private enum Button {
 		PANEL("menu.umbra.panel"), RESET("menu.umbra.reset");
 
-		final Component label;
+		private final String key;
 
 		Button(String key) {
-			label = Component.translatable(key);
+			this.key = key;
+		}
+
+		/** Made each time: the language can change. */
+		Component label() {
+			return Component.translatable(key);
 		}
 	}
 
@@ -235,12 +240,12 @@ public final class RadialMenuScreen extends Screen {
 	}
 
 	private Component labelOf(Button button) {
-		return button == Button.RESET && resetArmed ? Component.translatable("menu.umbra.reset.confirm") : button.label;
+		return button == Button.RESET && resetArmed ? Component.translatable("menu.umbra.reset.confirm") : button.label();
 	}
 
 	/** Wide enough for both texts of the reset button, so that it does not move under the mouse. */
 	private int buttonWidth(Button button) {
-		int text = font.width(button.label);
+		int text = font.width(button.label());
 		return 12 + (button == Button.RESET ? Math.max(text, font.width(Component.translatable("menu.umbra.reset.confirm"))) : text);
 	}
 

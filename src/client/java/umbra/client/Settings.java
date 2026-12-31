@@ -66,6 +66,10 @@ final class Settings {
 					readIds(root, "searched_blocks", id -> BuiltInRegistries.BLOCK.getOptional(Identifier.tryParse(id)).ifPresent(Filters.BLOCKS::add));
 					readIds(root, "friends", Filters.FRIENDS::add);
 
+					if (root.has("language")) {
+						UmbraLanguage.choose(root.get("language").getAsString());
+					}
+
 					if (root.has("base_structures")) {
 						BaseFinder.structures = root.get("base_structures").getAsBoolean();
 					}
@@ -147,6 +151,7 @@ final class Settings {
 		root.add("ground_items", array(Filters.ITEMS.stream().map(item -> BuiltInRegistries.ITEM.getKey(item).toString())));
 		root.add("searched_blocks", array(Filters.BLOCKS.stream().map(block -> BuiltInRegistries.BLOCK.getKey(block).toString())));
 		root.add("friends", array(Filters.FRIENDS.stream()));
+		root.addProperty("language", UmbraLanguage.chosen());
 		root.addProperty("base_structures", BaseFinder.structures);
 		root.addProperty("base_sensitivity", BaseFinder.sensitivity.name());
 		root.add("colors", colors);
@@ -170,6 +175,7 @@ final class Settings {
 		Filters.ITEMS.clear();
 		Filters.BLOCKS.clear();
 		Filters.FRIENDS.clear();
+		UmbraLanguage.choose(UmbraLanguage.AUTO);
 		BaseFinder.structures = true;
 		BaseFinder.sensitivity = BaseFinder.Sensitivity.NORMAL;
 		Filters.updateSearchedBlocks();
