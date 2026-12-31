@@ -36,8 +36,6 @@ public final class HighlightTracker {
 
 	/** Time allowed per tick (50 ms) for palette tests and copies. */
 	private static final long SCAN_BUDGET_NANOS = 1_500_000L;
-	/** In chunks around the player. */
-	private static final int CAVE_RADIUS = 6;
 	/** A cave is air at least this far below the surface, which leaves out most houses and overhangs. */
 	private static final int CAVE_DEPTH = 5;
 
@@ -115,7 +113,7 @@ public final class HighlightTracker {
 			int distance = chunk.getPos().getChessboardDistance(center);
 			boolean scanned = caveChunks.contains(chunk.getPos().toLong());
 
-			if (scanned ? distance > CAVE_RADIUS + 2 : distance <= CAVE_RADIUS) {
+			if (scanned ? distance > Distance.CAVES.value() + 2 : distance <= Distance.CAVES.value()) {
 				enqueue(chunk);
 			}
 		}
@@ -239,7 +237,7 @@ public final class HighlightTracker {
 	}
 
 	private void scanChunk(LevelChunk chunk) {
-		boolean withCaves = caves && !chunk.getLevel().dimensionType().hasCeiling() && chunk.getPos().getChessboardDistance(center) <= CAVE_RADIUS;
+		boolean withCaves = caves && !chunk.getLevel().dimensionType().hasCeiling() && chunk.getPos().getChessboardDistance(center) <= Distance.CAVES.value();
 		int[] ceiling = withCaves ? caveCeiling(chunk) : null;
 		List<HighlightWorker.SectionCopy> copies = new ArrayList<>();
 

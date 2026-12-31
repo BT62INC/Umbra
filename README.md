@@ -15,14 +15,14 @@ Clique au centre (ou clic droit) pour revenir. Relâche H pour fermer ; si tu vi
 
 Sous le menu rond, deux boutons :
 
-- **Panneau complet** : ouvre la deuxième interface, qui reste ouverte sans tenir la touche (Échap pour fermer). Trois onglets : toutes les options, le choix des blocs du X-Ray, et la recherche d'item.
-- **Tout réinitialiser** : remet toutes les options et le choix du X-Ray comme à l'installation. Il faut cliquer deux fois.
+- **Panneau complet** : ouvre la deuxième interface, qui reste ouverte sans tenir la touche (Échap pour fermer). Sept onglets, décrits plus bas : options, recherche, blocs X-Ray, mobs suivis, items au sol, couleurs et distances.
+- **Tout réinitialiser** : remet tout comme à l'installation : options, blocs X-Ray, filtres, couleurs et distances. Il faut cliquer deux fois.
 
 Tes choix sont gardés d'une partie à l'autre, dans `config/umbra.json` (sauf Freecam et la recherche en cours).
 
 ## Toutes les options, et où elles sont
 
-Au départ, tout est éteint sauf « Pseudos », « Shulkers » et « Ouverture auto » (qui ne sert que si « Coffres & co » est activé).
+Les couleurs et les distances indiquées sont celles de base, tout se règle dans le Panneau complet. Au départ, tout est éteint sauf « Pseudos », « Shulkers » et « Ouverture auto » (qui ne sert que si « Coffres & co » est activé).
 
 ### H > Grottes
 
@@ -91,10 +91,14 @@ En solo, « Coffres & co » et « Villageois » marchent de loin et sont toujour
 | Onglet | Effet |
 | --- | --- |
 | **Options** | toutes les options ci-dessus sur une seule page |
+| **Recherche** | tape un nom d'item ou un enchantement (« diamant », « raccommodage ») : les coffres qui en contiennent s'allument avec la quantité, même s'il est dans une shulker rangée dedans, et les villageois qui le vendent s'allument avec leur prix. « Effacer » pour arrêter |
 | **Blocs X-Ray** | choisis chaque minerai, coffres, tonneaux, spawners… Boutons « Tout » et « Rien » |
-| **Recherche** | tape un nom d'item ou un enchantement (« diamant », « raccommodage ») : les coffres qui en contiennent s'allument en rose avec la quantité, même s'il est dans une shulker rangée dedans. « Effacer » pour arrêter |
+| **Mobs suivis** | choisis les mobs suivis par le Tracker, par exemple seulement les creepers. Rien de choisi = tous |
+| **Items au sol** | choisis les items montrés par « Items au sol ». « Précieux » ajoute d'un coup diamant, netherite, élytres, totems… Rien de choisi = tous |
+| **Couleurs** | la couleur de chaque surlignage : 16 couleurs toutes prêtes ou un code comme `#FF8800` |
+| **Distances** | portée des grottes (2 à 10 chunks), des zones de spawn (8 à 32 blocs), du Tracker, des noms d'items au sol, de « Coffres & co » / « Villageois » et de la vie. Plus de chunks de grottes = plus de calcul |
 
-En solo, la recherche lit tous les stockages chargés autour de toi. En multi, seulement ceux que tu as déjà ouverts ou vus avec « Coffres & co ». Les coffres dont le butin n'est pas encore généré, les ender chests et les minecarts ne sont pas cherchés.
+En solo, la recherche lit tous les stockages et villageois chargés autour de toi. En multi, seulement les stockages que tu as déjà ouverts ou vus avec « Coffres & co », et les villageois que tu as ouverts, jusqu'à ta déconnexion. Les coffres dont le butin n'est pas encore généré, les ender chests et les minecarts ne sont pas cherchés.
 
 ### Ailleurs
 

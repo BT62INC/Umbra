@@ -24,13 +24,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Players, mobs, items and minecarts move, so their boxes are rebuilt every frame, relative to the camera. */
 final class EntityHighlights {
-	private static final int PLAYER_COLOR = 0xFF4040;
-	private static final int HOSTILE_COLOR = 0xFF9A1F;
-	private static final int FRIENDLY_COLOR = 0xB6FF3D;
-	private static final int MINECART_COLOR = 0xFFFFFF;
-	private static final int ITEM_COLOR = 0x2EE6A8;
-	private static final double HEALTH_RANGE = 24;
-	private static final double ITEM_LABEL_RANGE = 32;
+	/** Tells a tracked entity shown in black from one that is not tracked. */
+	private static final int OPAQUE = 0xFF000000;
 	private static final int SIGHT_CHECK_TICKS = 4;
 
 	private static final IntSet IN_SIGHT = new IntOpenHashSet();
@@ -59,9 +54,9 @@ final class EntityHighlights {
 				lines.add(0, forward.x(), forward.y(), forward.z(), 0, 0, 0, color, 0xC0);
 				lines.add(0, (float) center.x, (float) center.y, (float) center.z, 0, 0, 0, color, 0xC0);
 			} else if (Feature.MINECARTS.enabled() && entity instanceof AbstractMinecart) {
-				addBox(entity, partialTick, camera, quads, lines, MINECART_COLOR);
-			} else if (Feature.GROUND_ITEMS.enabled() && entity instanceof ItemEntity) {
-				addBox(entity, partialTick, camera, quads, lines, ITEM_COLOR);
+				addBox(entity, partialTick, camera, quads, lines, Palette.MINECARTS.rgb());
+			} else if (Feature.GROUND_ITEMS.enabled() && entity instanceof ItemEntity item && Filters.shows(item.getItem().getItem())) {
+				addBox(entity, partialTick, camera, quads, lines, Palette.GROUND_ITEMS.rgb());
 			}
 		}
 	}
@@ -72,12 +67,18 @@ final class EntityHighlights {
 
 	/** Returns 0 for entities that are not tracked. Neutral mobs (wolves, bees...) count as friendly, except monsters such as endermen. */
 	private static int trackerColor(Minecraft client, Entity entity) {
+		Distance limit = Distance.TRACKER;
+
+		if (client.player == null || limit.value() < limit.max && !entity.closerThan(client.player, limit.value())) {
+			return 0;
+		}
+
 		if (entity instanceof Player player) {
-			return Feature.PLAYERS.enabled() && player != client.player && !player.isSpectator() ? PLAYER_COLOR : 0;
+			return Feature.PLAYERS.enabled() && player != client.player && !player.isSpectator() ? OPAQUE | Palette.PLAYERS.rgb() : 0;
 		} else if (entity instanceof Enemy) {
-			return Feature.HOSTILE_MOBS.enabled() && entity.isAlive() ? HOSTILE_COLOR : 0;
+			return Feature.HOSTILE_MOBS.enabled() && entity.isAlive() && Filters.shows(entity.getType()) ? OPAQUE | Palette.HOSTILE_MOBS.rgb() : 0;
 		} else if (entity instanceof Mob) {
-			return Feature.FRIENDLY_MOBS.enabled() && entity.isAlive() ? FRIENDLY_COLOR : 0;
+			return Feature.FRIENDLY_MOBS.enabled() && entity.isAlive() && Filters.shows(entity.getType()) ? OPAQUE | Palette.FRIENDLY_MOBS.rgb() : 0;
 		}
 
 		return 0;
@@ -106,7 +107,7 @@ final class EntityHighlights {
 		Vec3 eye = client.gameRenderer.getMainCamera().position();
 
 		for (Entity entity : client.level.entitiesForRendering()) {
-			if (hasHealthLabel(client, entity) && entity.position().closerThan(eye, HEALTH_RANGE)
+			if (hasHealthLabel(client, entity) && entity.position().closerThan(eye, Distance.HEALTH.value())
 					&& client.level.clip(new ClipContext(eye, entity.getEyePosition(), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, client.player))
 							.getType() == HitResult.Type.MISS) {
 				IN_SIGHT.add(entity.getId());
@@ -150,10 +151,11 @@ final class EntityHighlights {
 				drawAbove(client, graphics, entity, partialTick, healthText(living), Mth.hsvToRgb(ratio / 3, 0.8F, 1), 1);
 			}
 
-			if (Feature.GROUND_ITEMS.enabled() && entity instanceof ItemEntity item && item.position().closerThan(eye, ITEM_LABEL_RANGE)) {
+			if (Feature.GROUND_ITEMS.enabled() && entity instanceof ItemEntity item && item.position().closerThan(eye, Distance.ITEM_NAMES.value())
+					&& Filters.shows(item.getItem().getItem())) {
 				ItemStack stack = item.getItem();
 				String count = stack.getCount() > 1 ? " x" + stack.getCount() : "";
-				drawAbove(client, graphics, entity, partialTick, stack.getHoverName().getString() + count, ITEM_COLOR, -9);
+				drawAbove(client, graphics, entity, partialTick, stack.getHoverName().getString() + count, Palette.GROUND_ITEMS.rgb(), -9);
 			}
 		}
 	}

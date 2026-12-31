@@ -1,8 +1,13 @@
 package umbra.client;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.IntSupplier;
 
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -13,26 +18,34 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.phys.Vec3;
 
-/** Second interface, which stays open: every option on one page, the blocks shown by the X-Ray, and the item search. */
+/** Second interface, which stays open: every option on one page, then one page for each thing that can be adjusted. */
 public final class SettingsScreen extends Screen {
 	private enum Tab {
-		OPTIONS, XRAY, SEARCH;
+		OPTIONS, SEARCH, XRAY, MOBS, ITEMS, COLORS, DISTANCES;
 
 		Component label() {
-			return Component.translatable("tab.umbra." + name().toLowerCase(java.util.Locale.ROOT));
+			return Component.translatable("tab.umbra." + name().toLowerCase(Locale.ROOT));
 		}
 	}
 
 	private static final int PADDING = 8;
-	private static final int TAB_HEIGHT = 18;
+	private static final int TAB_WIDTH = 76;
+	private static final int TAB_HEIGHT = 20;
 	private static final int TOOLBAR_HEIGHT = 22;
 	private static final int CELL_HEIGHT = 20;
 	private static final int GAP = 3;
+	private static final int SLIDER_HEIGHT = 32;
+	private static final int KNOB_WIDTH = 6;
 
 	private static final int PANEL_COLOR = 0xE8101018;
 	private static final int BORDER_COLOR = 0xFF6A4FC8;
@@ -40,9 +53,16 @@ public final class SettingsScreen extends Screen {
 	private static final int OFF_HOVERED_COLOR = 0xFF343C4E;
 	private static final int ON_COLOR = 0xFF14663A;
 	private static final int ON_HOVERED_COLOR = 0xFF1C8A4C;
+	private static final int[] PRESETS = {0xFF3030, 0xFF7A00, 0xFFC814, 0xFFFF55, 0xB6FF3D, 0x30D040, 0x2EE6A8, 0x00DCFF,
+			0x3080FF, 0x4040FF, 0x9B5CFF, 0xFF3DDC, 0xFF50A0, 0xC98A4A, 0xFFFFFF, 0x808080};
 
 	/** Something to click. Coordinates are on the screen, or relative to the scrolled list. */
-	private record Cell(int x, int y, int width, int height, @Nullable ItemStack icon, Component label, BooleanSupplier on, Runnable action) {
+	private record Cell(int x, int y, int width, int height, @Nullable ItemStack icon, Component label, BooleanSupplier on, Runnable action,
+			@Nullable IntSupplier color) {
+		Cell(int x, int y, int width, int height, @Nullable ItemStack icon, Component label, BooleanSupplier on, Runnable action) {
+			this(x, y, width, height, icon, label, on, action, null);
+		}
+
 		boolean contains(double mouseX, double mouseY) {
 			return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
 		}
@@ -51,7 +71,12 @@ public final class SettingsScreen extends Screen {
 	private record Header(int y, Component label) {
 	}
 
+	/** Something to choose in a long list. */
+	private record Choice<T>(T value, ItemStack icon, Component label, String searchText) {
+	}
+
 	private static Tab tab = Tab.OPTIONS;
+	private static Palette editedColor = Palette.CHESTS;
 
 	private final List<Cell> buttons = new ArrayList<>();
 	private final List<Cell> cells = new ArrayList<>();
@@ -65,6 +90,11 @@ public final class SettingsScreen extends Screen {
 	private int scroll;
 	/** Rebuilding every chunk takes a while: done once, when leaving the page. */
 	private boolean xrayChanged;
+	private List<Choice<EntityType<?>>> mobs = List.of();
+	private List<Choice<Item>> items = List.of();
+	private String filter = "";
+	private @Nullable EditBox hexBox;
+	private @Nullable Distance dragged;
 
 	public SettingsScreen() {
 		super(Component.translatable("menu.umbra.title"));
@@ -72,7 +102,7 @@ public final class SettingsScreen extends Screen {
 
 	@Override
 	protected void init() {
-		int panelWidth = Math.min(360, width - 16);
+		int panelWidth = Math.min(430, width - 16);
 		int panelHeight = Math.min(250, height - 16);
 		left = (width - panelWidth) / 2;
 		top = (height - panelHeight) / 2;
@@ -82,27 +112,35 @@ public final class SettingsScreen extends Screen {
 		cells.clear();
 		headers.clear();
 
-		int tabWidth = (panelWidth - 2 * PADDING - 2 * GAP) / 3;
-
 		for (Tab each : Tab.values()) {
-			buttons.add(new Cell(left + PADDING + each.ordinal() * (tabWidth + GAP), top + PADDING, tabWidth, TAB_HEIGHT, null, each.label(),
+			buttons.add(new Cell(left + PADDING, top + PADDING + each.ordinal() * (TAB_HEIGHT + GAP), TAB_WIDTH, TAB_HEIGHT, null, each.label(),
 					() -> tab == each, () -> openTab(each)));
 		}
 
-		int toolbar = top + PADDING + TAB_HEIGHT + GAP + 2;
-		listTop = tab == Tab.OPTIONS ? toolbar : toolbar + TOOLBAR_HEIGHT;
+		int toolbar = top + PADDING;
+		listTop = tab == Tab.OPTIONS ? toolbar : tab == Tab.COLORS ? toolbar + 2 * TOOLBAR_HEIGHT : toolbar + TOOLBAR_HEIGHT;
+		hexBox = null;
+		dragged = null;
 
 		switch (tab) {
 			case OPTIONS -> initOptions();
-			case XRAY -> initXRay(toolbar);
 			case SEARCH -> initSearch(toolbar);
+			case XRAY -> initXRay(toolbar);
+			case MOBS -> initMobs(toolbar);
+			case ITEMS -> initItems(toolbar);
+			case COLORS -> initColors(toolbar);
+			case DISTANCES -> initDistances(toolbar);
 		}
 
 		scroll = Mth.clamp(scroll, 0, maxScroll());
 	}
 
+	private int contentLeft() {
+		return left + PADDING + TAB_WIDTH + PADDING;
+	}
+
 	private int innerWidth() {
-		return right - left - 2 * PADDING - 4;
+		return right - contentLeft() - PADDING - 4;
 	}
 
 	private void initOptions() {
@@ -129,14 +167,14 @@ public final class SettingsScreen extends Screen {
 
 	private void initXRay(int toolbar) {
 		int buttonWidth = (innerWidth() - 2 * GAP) / 3;
-		buttons.add(new Cell(left + PADDING, toolbar, buttonWidth, CELL_HEIGHT - 2, Feature.XRAY.icon(), Feature.XRAY.label(),
+		buttons.add(new Cell(contentLeft(), toolbar, buttonWidth, CELL_HEIGHT - 2, Feature.XRAY.icon(), Feature.XRAY.label(),
 				Feature.XRAY::enabled, Feature.XRAY::toggle));
-		buttons.add(new Cell(left + PADDING + buttonWidth + GAP, toolbar, buttonWidth, CELL_HEIGHT - 2, null,
+		buttons.add(new Cell(contentLeft() + buttonWidth + GAP, toolbar, buttonWidth, CELL_HEIGHT - 2, null,
 				Component.translatable("menu.umbra.all"), () -> false, () -> {
 					XRay.HIDDEN_GROUPS.clear();
 					onXRayChanged();
 				}));
-		buttons.add(new Cell(left + PADDING + 2 * (buttonWidth + GAP), toolbar, buttonWidth, CELL_HEIGHT - 2, null,
+		buttons.add(new Cell(contentLeft() + 2 * (buttonWidth + GAP), toolbar, buttonWidth, CELL_HEIGHT - 2, null,
 				Component.translatable("menu.umbra.none"), () -> false, () -> {
 					XRay.groups().forEach(group -> XRay.HIDDEN_GROUPS.add(group.id()));
 					onXRayChanged();
@@ -178,7 +216,7 @@ public final class SettingsScreen extends Screen {
 
 	private void initSearch(int toolbar) {
 		int clearWidth = 60;
-		EditBox box = new EditBox(font, left + PADDING, toolbar, innerWidth() - clearWidth - GAP, CELL_HEIGHT - 2, Component.translatable("tab.umbra.search"));
+		EditBox box = new EditBox(font, contentLeft(), toolbar, innerWidth() - clearWidth - GAP, CELL_HEIGHT - 2, Component.translatable("tab.umbra.search"));
 		box.setMaxLength(60);
 		box.setHint(Component.translatable("menu.umbra.search.hint"));
 		box.setValue(ItemSearch.typed());
@@ -188,13 +226,180 @@ public final class SettingsScreen extends Screen {
 		});
 		addRenderableWidget(box);
 		setInitialFocus(box);
-		buttons.add(new Cell(left + PADDING + innerWidth() - clearWidth, toolbar, clearWidth, CELL_HEIGHT - 2, null,
+		buttons.add(new Cell(contentLeft() + innerWidth() - clearWidth, toolbar, clearWidth, CELL_HEIGHT - 2, null,
 				Component.translatable("menu.umbra.clear"), () -> false, () -> box.setValue("")));
 		listHeight = 0;
 	}
 
+	private void initMobs(int toolbar) {
+		if (mobs.isEmpty()) {
+			List<Choice<EntityType<?>>> all = new ArrayList<>();
+
+			for (SpawnEggItem egg : SpawnEggItem.eggs()) {
+				ItemStack icon = new ItemStack(egg);
+				EntityType<?> type = egg.getType(icon);
+
+				if (type != null) {
+					all.add(new Choice<>(type, icon, type.getDescription(), ItemSearch.normalize(type.getDescription().getString())));
+				}
+			}
+
+			all.sort(Comparator.comparing(Choice::searchText));
+			mobs = all;
+		}
+
+		initChoices(toolbar, mobs, Filters.MOBS, null);
+	}
+
+	private void initItems(int toolbar) {
+		if (items.isEmpty()) {
+			items = BuiltInRegistries.ITEM.stream().filter(item -> item != Items.AIR).map(item -> {
+				ItemStack icon = new ItemStack(item);
+				return new Choice<>(item, icon, icon.getHoverName(), ItemSearch.normalize(icon.getHoverName().getString()));
+			}).sorted(Comparator.comparing(Choice::searchText)).toList();
+		}
+
+		initChoices(toolbar, items, Filters.ITEMS, () -> Collections.addAll(Filters.ITEMS, Filters.VALUABLES));
+	}
+
+	private <T> void initChoices(int toolbar, List<Choice<T>> choices, Set<T> chosen, @Nullable Runnable preset) {
+		int buttonWidth = 62;
+		int boxWidth = innerWidth() - (preset == null ? 1 : 2) * (buttonWidth + GAP);
+		EditBox box = new EditBox(font, contentLeft(), toolbar, boxWidth, CELL_HEIGHT - 2, Component.translatable("tab.umbra.search"));
+		box.setHint(Component.translatable("menu.umbra.filter.hint"));
+		box.setValue(filter);
+		box.setResponder(text -> {
+			filter = text;
+			scroll = 0;
+			listChoices(choices, chosen);
+		});
+		addRenderableWidget(box);
+		setInitialFocus(box);
+
+		if (preset != null) {
+			buttons.add(new Cell(contentLeft() + boxWidth + GAP, toolbar, buttonWidth, CELL_HEIGHT - 2, null,
+					Component.translatable("menu.umbra.valuables"), () -> false, () -> {
+						preset.run();
+						Settings.save();
+						listChoices(choices, chosen);
+					}));
+		}
+
+		buttons.add(new Cell(contentLeft() + innerWidth() - buttonWidth, toolbar, buttonWidth, CELL_HEIGHT - 2, null,
+				Component.translatable("menu.umbra.show_all"), chosen::isEmpty, () -> {
+					chosen.clear();
+					Settings.save();
+					listChoices(choices, chosen);
+				}));
+		listChoices(choices, chosen);
+	}
+
+	/** What is already chosen comes first. The order does not change under the mouse while clicking. */
+	private <T> void listChoices(List<Choice<T>> choices, Set<T> chosen) {
+		cells.clear();
+		headers.clear();
+		headers.add(new Header(0, Component.translatable("menu.umbra.filter.help")));
+		String wanted = ItemSearch.normalize(filter.strip());
+		List<Choice<T>> shown = new ArrayList<>(choices.stream().filter(choice -> choice.searchText().contains(wanted)).toList());
+		shown.sort(Comparator.comparing(choice -> !chosen.contains(choice.value())));
+		int columns = 2;
+		int cellWidth = (innerWidth() - GAP) / columns;
+
+		for (int i = 0; i < shown.size(); i++) {
+			Choice<T> choice = shown.get(i);
+			cells.add(new Cell(i % columns * (cellWidth + GAP), 13 + i / columns * (CELL_HEIGHT + GAP), cellWidth, CELL_HEIGHT, choice.icon(), choice.label(),
+					() -> chosen.contains(choice.value()), () -> Filters.toggle(chosen, choice.value())));
+		}
+
+		listHeight = 13 + (shown.size() + columns - 1) / columns * (CELL_HEIGHT + GAP);
+	}
+
+	/** The colour being edited at the top, the list of colours below. */
+	private void initColors(int toolbar) {
+		int presetWidth = innerWidth() / PRESETS.length;
+
+		for (int i = 0; i < PRESETS.length; i++) {
+			int rgb = PRESETS[i];
+			buttons.add(new Cell(contentLeft() + i * presetWidth, toolbar, presetWidth - 2, CELL_HEIGHT - 2, null, Component.empty(),
+					() -> false, () -> hexBox.setValue(String.format(Locale.ROOT, "#%06X", rgb)), () -> rgb));
+		}
+
+		int boxWidth = 70;
+		int resetWidth = 74;
+		int row = toolbar + TOOLBAR_HEIGHT;
+		buttons.add(new Cell(contentLeft(), row, innerWidth() - boxWidth - resetWidth - 2 * GAP, CELL_HEIGHT - 2, null, editedColor.label(),
+				() -> false, () -> { }, editedColor::rgb));
+		hexBox = new EditBox(font, contentLeft() + innerWidth() - boxWidth - resetWidth - GAP, row, boxWidth, CELL_HEIGHT - 2, Component.literal("#RRGGBB"));
+		hexBox.setMaxLength(7);
+		hexBox.setValue(editedColor.hex());
+		hexBox.setResponder(text -> {
+			Integer rgb = Palette.parse(text);
+			hexBox.setTextColor(rgb == null ? 0xFFFF5555 : EditBox.DEFAULT_TEXT_COLOR);
+
+			if (rgb != null) {
+				editedColor.set(rgb);
+			}
+		});
+		addRenderableWidget(hexBox);
+		buttons.add(new Cell(contentLeft() + innerWidth() - resetWidth, row, resetWidth, CELL_HEIGHT - 2, null, Component.translatable("menu.umbra.default"),
+				() -> editedColor.isDefault(), () -> hexBox.setValue(String.format(Locale.ROOT, "#%06X", editedColor.defaultRgb()))));
+
+		int columns = 2;
+		int cellWidth = (innerWidth() - GAP) / columns;
+		Palette[] colors = Palette.values();
+
+		for (int i = 0; i < colors.length; i++) {
+			Palette color = colors[i];
+			cells.add(new Cell(i % columns * (cellWidth + GAP), i / columns * (CELL_HEIGHT + GAP), cellWidth, CELL_HEIGHT, null, color.label(),
+					() -> color == editedColor, () -> {
+						editedColor = color;
+						rebuildWidgets();
+					}, color::rgb));
+		}
+
+		listHeight = (colors.length + columns - 1) / columns * (CELL_HEIGHT + GAP);
+	}
+
+	private void initDistances(int toolbar) {
+		buttons.add(new Cell(contentLeft(), toolbar, innerWidth(), CELL_HEIGHT - 2, null, Component.translatable("menu.umbra.default"), () -> false, () -> {
+			for (Distance distance : Distance.values()) {
+				distance.reset();
+			}
+
+			applyDistances();
+		}));
+		listHeight = Distance.values().length * SLIDER_HEIGHT;
+	}
+
+	private void applyDistances() {
+		Settings.save();
+
+		if (Feature.CAVES.enabled()) {
+			HighlightTracker.INSTANCE.onLayersChanged();
+		}
+	}
+
+	private void drawSliders(GuiGraphics graphics) {
+		for (Distance distance : Distance.values()) {
+			int y = distance.ordinal() * SLIDER_HEIGHT;
+			Component value = distance.valueLabel();
+			graphics.drawString(font, distance.label(), 1, y + 3, 0xFFFFFFFF);
+			graphics.drawString(font, value, innerWidth() - font.width(value) - 1, y + 3, 0xFF55FF55);
+			int knob = (innerWidth() - KNOB_WIDTH) * (distance.value() - distance.min) / (distance.max - distance.min);
+			graphics.fill(0, y + 18, innerWidth(), y + 21, OFF_HOVERED_COLOR);
+			graphics.fill(0, y + 18, knob, y + 21, ON_HOVERED_COLOR);
+			graphics.fill(knob, y + 14, knob + KNOB_WIDTH, y + 25, distance == dragged ? 0xFFFFFFFF : 0xFFB8A8FF);
+		}
+	}
+
+	private void moveSlider(double mouseX) {
+		double ratio = Mth.clamp((mouseX - contentLeft() - KNOB_WIDTH / 2.0) / (innerWidth() - KNOB_WIDTH), 0, 1);
+		dragged.set(dragged.min + ratio * (dragged.max - dragged.min));
+	}
+
 	private void openTab(Tab newTab) {
 		applyXRay();
+		filter = "";
 		tab = newTab;
 		scroll = 0;
 		rebuildWidgets();
@@ -223,7 +428,7 @@ public final class SettingsScreen extends Screen {
 
 		// Results come and go while the list is scrolled.
 		scroll = Mth.clamp(scroll, 0, maxScroll());
-		int listLeft = left + PADDING;
+		int listLeft = contentLeft();
 		boolean inList = mouseY >= listTop && mouseY < listBottom();
 		graphics.enableScissor(listLeft, listTop, right - PADDING, listBottom());
 		graphics.pose().pushMatrix();
@@ -234,11 +439,16 @@ public final class SettingsScreen extends Screen {
 		}
 
 		for (Cell cell : cells) {
-			drawCell(graphics, cell, inList && cell.contains(mouseX - listLeft, mouseY - listTop + scroll));
+			// The list of items is long: only draw what can be seen.
+			if (cell.y() + cell.height() > scroll && cell.y() < scroll + listBottom() - listTop) {
+				drawCell(graphics, cell, inList && cell.contains(mouseX - listLeft, mouseY - listTop + scroll));
+			}
 		}
 
 		if (tab == Tab.SEARCH) {
 			drawResults(graphics);
+		} else if (tab == Tab.DISTANCES) {
+			drawSliders(graphics);
 		}
 
 		graphics.pose().popMatrix();
@@ -252,7 +462,12 @@ public final class SettingsScreen extends Screen {
 				on ? hovered ? ON_HOVERED_COLOR : ON_COLOR : hovered ? OFF_HOVERED_COLOR : OFF_COLOR);
 		int textY = cell.y() + (cell.height() - 8) / 2;
 
-		if (cell.icon() == null) {
+		if (cell.color() != null) {
+			boolean plain = cell.label().getString().isEmpty();
+			int size = plain ? cell.width() : cell.height();
+			graphics.fill(cell.x() + 2, cell.y() + 2, cell.x() + size - 2, cell.y() + cell.height() - 2, 0xFF000000 | cell.color().getAsInt());
+			graphics.drawString(font, font.plainSubstrByWidth(cell.label().getString(), cell.width() - size - 4), cell.x() + size + 2, textY, 0xFFFFFFFF);
+		} else if (cell.icon() == null) {
 			graphics.drawCenteredString(font, cell.label(), cell.x() + cell.width() / 2, textY, 0xFFFFFFFF);
 		} else {
 			graphics.renderItem(cell.icon(), cell.x() + 2, cell.y() + (cell.height() - 16) / 2);
@@ -285,10 +500,11 @@ public final class SettingsScreen extends Screen {
 			int y = i * CELL_HEIGHT;
 			graphics.fill(0, y, innerWidth(), y + CELL_HEIGHT - 2, OFF_COLOR);
 			graphics.renderItem(result.icon(), 2, y + 1);
-			graphics.drawString(font, "x" + result.count(), 22, y + 5, 0xFFFFFFFF);
+			String text = result.villager() == null ? result.text() : Component.translatable("menu.umbra.search.villager", result.text()).getString();
+			graphics.drawString(font, font.plainSubstrByWidth(text, 126), 22, y + 5, 0xFFFFFFFF);
 			long distance = Math.round(Math.sqrt(minecraft.player.distanceToSqr(Vec3.atCenterOf(pos))));
-			graphics.drawString(font, distance + " m", 70, y + 5, 0xFF55FF55);
-			graphics.drawString(font, pos.getX() + " " + pos.getY() + " " + pos.getZ(), 120, y + 5, 0xFFA8A8B0);
+			graphics.drawString(font, distance + " m", 152, y + 5, 0xFF55FF55);
+			graphics.drawString(font, pos.getX() + " " + pos.getY() + " " + pos.getZ(), 200, y + 5, 0xFFA8A8B0);
 		}
 	}
 
@@ -315,8 +531,16 @@ public final class SettingsScreen extends Screen {
 			}
 
 			if (event.y() >= listTop && event.y() < listBottom()) {
+				int slider = (int) (event.y() - listTop + scroll) / SLIDER_HEIGHT;
+
+				if (tab == Tab.DISTANCES && slider < Distance.values().length && event.x() >= contentLeft() && event.x() < contentLeft() + innerWidth()) {
+					dragged = Distance.values()[slider];
+					moveSlider(event.x());
+					return true;
+				}
+
 				for (Cell cell : cells) {
-					if (cell.contains(event.x() - left - PADDING, event.y() - listTop + scroll)) {
+					if (cell.contains(event.x() - contentLeft(), event.y() - listTop + scroll)) {
 						cell.action().run();
 						return true;
 					}
@@ -328,6 +552,27 @@ public final class SettingsScreen extends Screen {
 	}
 
 	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+		if (dragged != null) {
+			moveSlider(event.x());
+			return true;
+		}
+
+		return super.mouseDragged(event, deltaX, deltaY);
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		if (dragged != null) {
+			dragged = null;
+			applyDistances();
+			return true;
+		}
+
+		return super.mouseReleased(event);
+	}
+
+	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
 		scroll = Mth.clamp(scroll - (int) Math.round(vertical * CELL_HEIGHT), 0, maxScroll());
 		return true;
@@ -336,7 +581,7 @@ public final class SettingsScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		// Like the inventory: its own key closes it, except while typing.
-		if (tab != Tab.SEARCH && UmbraClient.PANEL.matches(event)) {
+		if (!(getFocused() instanceof EditBox) && UmbraClient.PANEL.matches(event)) {
 			onClose();
 			return true;
 		}
@@ -347,6 +592,11 @@ public final class SettingsScreen extends Screen {
 	@Override
 	public void removed() {
 		applyXRay();
+
+		if (dragged != null) {
+			dragged = null;
+			applyDistances();
+		}
 	}
 
 	@Override

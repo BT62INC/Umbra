@@ -29,9 +29,6 @@ import net.minecraft.world.phys.Vec3;
 
 /** Storage or villager under the crosshair. */
 sealed interface LookTarget {
-	/** Farther than the reach of the player, to look into a chest from across the room. */
-	double RANGE = 24;
-
 	Component name();
 
 	record Block(ResourceKey<Level> dimension, BlockPos pos, Component name) implements LookTarget { }
@@ -47,7 +44,7 @@ sealed interface LookTarget {
 	static @Nullable LookTarget find(Minecraft client) {
 		Camera camera = client.gameRenderer.getMainCamera();
 		Vec3 from = camera.position();
-		Vec3 to = from.add(new Vec3(camera.forwardVector()).scale(RANGE));
+		Vec3 to = from.add(new Vec3(camera.forwardVector()).scale(Distance.LOOK.value()));
 		BlockHitResult block = client.level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, client.player));
 		boolean hitsBlock = block.getType() == HitResult.Type.BLOCK;
 		Vec3 end = hitsBlock ? block.getLocation() : to;

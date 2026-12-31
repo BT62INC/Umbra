@@ -39,9 +39,7 @@ record RegionMesh(int epoch, long region, @Nullable ByteBuffer[] quads, @Nullabl
 	private static final int REGION_SHIFT = 2;
 	private static final int REGION_CHUNKS = 1 << REGION_SHIFT;
 
-	private static final int SCULK_COLOR = 0x00DCFF;
 	private static final int SCULK_FILL_ALPHA = 0x38;
-	private static final int CAVE_COLOR = 0x8CF078;
 	private static final int CAVE_FILL_ALPHA = 0x30;
 	private static final int LINE_ALPHA = 0x90;
 	private static final int BLOCK_FILL_ALPHA = 0x80;
@@ -101,13 +99,13 @@ record RegionMesh(int epoch, long region, @Nullable ByteBuffer[] quads, @Nullabl
 						addEdges(lines[Layer.SCULK.ordinal()], cells, x, y, z);
 
 						if (data != null && data.sculk() != null) {
-							addFaces(quads[Layer.SCULK.ordinal()], cells, x, y, z, SCULK_COLOR, SCULK_FILL_ALPHA, false);
+							addFaces(quads[Layer.SCULK.ordinal()], cells, x, y, z, Palette.SCULK.rgb(), SCULK_FILL_ALPHA, false);
 						}
 					}
 
 					// Caves have no outline (far too many lines): each side gets its own shade instead.
 					if (data != null && data.caves() != null && cells.load(sections, sx, sy, sz, SectionData::caves)) {
-						addFaces(quads[Layer.CAVES.ordinal()], cells, x, y, z, CAVE_COLOR, CAVE_FILL_ALPHA, true);
+						addFaces(quads[Layer.CAVES.ordinal()], cells, x, y, z, Palette.CAVES.rgb(), CAVE_FILL_ALPHA, true);
 					}
 
 					if (data != null) {
@@ -115,7 +113,7 @@ record RegionMesh(int epoch, long region, @Nullable ByteBuffer[] quads, @Nullabl
 							BlockKind kind = BlockKind.VALUES[box >> 12];
 							int layer = kind.layer.ordinal();
 							addBox(quads[layer], lines[layer], x + (box & 15), y + (box >> 8 & 15), z + (box >> 4 & 15),
-									1.0F, kind.height, 1.0F, kind.color, BLOCK_FILL_ALPHA);
+									1.0F, kind.height, 1.0F, kind.color.rgb(), BLOCK_FILL_ALPHA);
 						}
 					}
 				}
@@ -283,8 +281,8 @@ record RegionMesh(int epoch, long region, @Nullable ByteBuffer[] quads, @Nullabl
 						if (edge && start < 0) {
 							start = a;
 						} else if (!edge && start >= 0) {
-							out.add(axis, start, b, c, x, y, z, SCULK_COLOR, LINE_ALPHA);
-							out.add(axis, a, b, c, x, y, z, SCULK_COLOR, LINE_ALPHA);
+							out.add(axis, start, b, c, x, y, z, Palette.SCULK.rgb(), LINE_ALPHA);
+							out.add(axis, a, b, c, x, y, z, Palette.SCULK.rgb(), LINE_ALPHA);
 							start = -1;
 						}
 					}

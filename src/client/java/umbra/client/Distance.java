@@ -1,0 +1,58 @@
+package umbra.client;
+
+import java.util.Locale;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+
+/** How far each option reaches. */
+enum Distance {
+	/** In chunks. Every step costs a lot more scanning. */
+	CAVES(2, 10, 1, 6),
+	SPAWN_ZONES(8, 32, 4, 16),
+	/** At its maximum there is no limit but the one of the server. */
+	TRACKER(16, 128, 8, 128),
+	ITEM_NAMES(8, 64, 4, 32),
+	LOOK(4, 48, 4, 24),
+	HEALTH(8, 64, 4, 24);
+
+	final int min;
+	final int max;
+	private final int step;
+	private final int defaultValue;
+	private int value;
+
+	Distance(int min, int max, int step, int defaultValue) {
+		this.min = min;
+		this.max = max;
+		this.step = step;
+		this.defaultValue = defaultValue;
+		this.value = defaultValue;
+	}
+
+	String id() {
+		return name().toLowerCase(Locale.ROOT);
+	}
+
+	Component label() {
+		return Component.translatable("distance.umbra." + id());
+	}
+
+	Component valueLabel() {
+		return this == TRACKER && value == max ? Component.translatable("distance.umbra.unlimited")
+				: Component.literal(value + (this == CAVES ? " chunks" : " m"));
+	}
+
+	int value() {
+		return value;
+	}
+
+	/** Rounded to the nearest step. */
+	void set(double wanted) {
+		value = Mth.clamp(min + (int) Math.round((wanted - min) / step) * step, min, max);
+	}
+
+	void reset() {
+		value = defaultValue;
+	}
+}

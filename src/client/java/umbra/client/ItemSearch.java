@@ -8,7 +8,9 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 
+import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.client.Minecraft;
@@ -22,24 +24,30 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 
+import umbra.client.mixin.AbstractVillagerAccessor;
+
 /**
- * Finds the storages holding an item. In singleplayer, every storage in the loaded chunks is read. On a server, only those
+ * Finds the storages holding an item and the villagers selling it. In singleplayer, everything in the loaded chunks is read. On a server, only those
  * whose content has already been seen are known.
  */
 final class ItemSearch {
 	private static final int REFRESH_TICKS = 40;
-	private static final int COLOR = 0xFF50A0;
 
-	record Found(BlockPos pos, ItemStack icon, int count) {
+	/** @param villager null for a storage */
+	record Found(BlockPos pos, @Nullable UUID villager, ItemStack icon, String text) {
 	}
 
 	/** Items are compared by identity, the texts only matter for named items and enchanted books. */
@@ -57,7 +65,12 @@ final class ItemSearch {
 				return true;
 			}
 
-			for (var enchantment : stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY).entrySet()) {
+			return matches(stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY))
+					|| matches(stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
+		}
+
+		private boolean matches(ItemEnchantments enchantments) {
+			for (var enchantment : enchantments.entrySet()) {
 				if (normalize(Enchantment.getFullname(enchantment.getKey(), enchantment.getIntValue()).getString()).contains(text)) {
 					return true;
 				}
@@ -110,7 +123,7 @@ final class ItemSearch {
 	}
 
 	/** Lower case, without accents. */
-	private static String normalize(String text) {
+	static String normalize(String text) {
 		return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
 	}
 
@@ -168,6 +181,14 @@ final class ItemSearch {
 				addMatch(results, pos.pos(), items, wanted);
 			}
 		});
+		SeenMenus.forEachVillager((id, trades) -> {
+			Entity villager = level.getEntity(id);
+
+			// Without the entity, its position is unknown.
+			if (villager != null) {
+				addMatch(results, villager, trades, wanted);
+			}
+		});
 		return results;
 	}
 
@@ -199,7 +220,29 @@ final class ItemSearch {
 			}
 		}
 
+		int blocks = radius * 16;
+
+		for (Entity entity : level.getAllEntities()) {
+			// Not getOffers(): it would create the trades.
+			if (entity instanceof AbstractVillager && ((AbstractVillagerAccessor) entity).umbra$offers() instanceof MerchantOffers trades
+					&& Math.abs(entity.getX() - center.getMiddleBlockX()) <= blocks && Math.abs(entity.getZ() - center.getMiddleBlockZ()) <= blocks) {
+				addMatch(results, entity, trades, wanted);
+			}
+		}
+
 		return results;
+	}
+
+	/** What the villager sells, and its price. */
+	private static void addMatch(List<Found> results, Entity villager, List<MerchantOffer> trades, Query wanted) {
+		for (MerchantOffer trade : trades) {
+			if (wanted.matches(trade.getResult())) {
+				ItemStack price = trade.getCostA();
+				results.add(new Found(villager.blockPosition(), villager.getUUID(), trade.getResult().copyWithCount(1),
+						price.getCount() + " " + price.getHoverName().getString()));
+				return;
+			}
+		}
 	}
 
 	private static void addMatch(List<Found> results, BlockPos pos, List<ItemStack> items, Query wanted) {
@@ -222,30 +265,54 @@ final class ItemSearch {
 		}
 
 		if (count > 0) {
-			results.add(new Found(pos, icon, count));
+			results.add(new Found(pos, null, icon, "x" + count));
 		}
 	}
 
 	static void build(Minecraft client, Vec3 camera, RegionMesh.Vertices quads, RegionMesh.Vertices lines) {
-		if (found.isEmpty()) {
+		if (found.isEmpty() || client.level == null) {
 			return;
 		}
+
+		int color = Palette.SEARCH.rgb();
+		float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 
 		var forward = client.gameRenderer.getMainCamera().forwardVector();
 
 		for (Found result : found) {
+			if (result.villager() != null) {
+				Entity villager = client.level.getEntity(result.villager());
+
+				if (villager != null) {
+					Vec3 center = EntityHighlights.addBox(villager, partialTick, camera, quads, lines, color).getCenter();
+					addTracer(lines, forward, (float) center.x, (float) center.y, (float) center.z, color);
+				}
+
+				continue;
+			}
+
 			float x = (float) (result.pos().getX() - camera.x);
 			float y = (float) (result.pos().getY() - camera.y);
 			float z = (float) (result.pos().getZ() - camera.z);
-			RegionMesh.addBox(quads, lines, x, y, z, 1, 1, 1, COLOR, 0x90);
-			lines.add(0, forward.x(), forward.y(), forward.z(), 0, 0, 0, COLOR, 0x80);
-			lines.add(0, x + 0.5F, y + 0.5F, z + 0.5F, 0, 0, 0, COLOR, 0x80);
+			RegionMesh.addBox(quads, lines, x, y, z, 1, 1, 1, color, 0x90);
+			addTracer(lines, forward, x + 0.5F, y + 0.5F, z + 0.5F, color);
 		}
+	}
+
+	private static void addTracer(RegionMesh.Vertices lines, Vector3fc forward, float x, float y, float z, int color) {
+		lines.add(0, forward.x(), forward.y(), forward.z(), 0, 0, 0, color, 0x80);
+		lines.add(0, x, y, z, 0, 0, 0, color, 0x80);
 	}
 
 	static void renderLabels(Minecraft client, GuiGraphics graphics) {
 		for (Found result : found) {
-			EntityHighlights.drawAt(client, graphics, Vec3.atCenterOf(result.pos()).add(0, 0.9, 0), "x" + result.count(), COLOR, -9);
+			Entity villager = result.villager() == null ? null : client.level.getEntity(result.villager());
+
+			if (villager != null) {
+				EntityHighlights.drawAt(client, graphics, villager.position().add(0, villager.getBbHeight() + 0.5, 0), result.text(), Palette.SEARCH.rgb(), -9);
+			} else if (result.villager() == null) {
+				EntityHighlights.drawAt(client, graphics, Vec3.atCenterOf(result.pos()).add(0, 0.9, 0), result.text(), Palette.SEARCH.rgb(), -9);
+			}
 		}
 	}
 }

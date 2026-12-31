@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -14,7 +16,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -54,8 +58,33 @@ final class Settings {
 					}
 				}
 
-				if (root != null && root.has("xray_hidden")) {
-					root.getAsJsonArray("xray_hidden").forEach(id -> XRay.HIDDEN_GROUPS.add(id.getAsString()));
+				if (root != null) {
+					readIds(root, "xray_hidden", XRay.HIDDEN_GROUPS::add);
+					// Unknown ids, of a mod that was removed for instance, are ignored.
+					readIds(root, "tracked_mobs", id -> BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(id)).ifPresent(Filters.MOBS::add));
+					readIds(root, "ground_items", id -> BuiltInRegistries.ITEM.getOptional(Identifier.tryParse(id)).ifPresent(Filters.ITEMS::add));
+				}
+
+				if (root != null && root.has("colors")) {
+					JsonObject colors = root.getAsJsonObject("colors");
+
+					for (Palette color : Palette.values()) {
+						Integer rgb = colors.has(color.id()) ? Palette.parse(colors.get(color.id()).getAsString()) : null;
+
+						if (rgb != null) {
+							color.load(rgb);
+						}
+					}
+				}
+
+				if (root != null && root.has("distances")) {
+					JsonObject distances = root.getAsJsonObject("distances");
+
+					for (Distance distance : Distance.values()) {
+						if (distances.has(distance.id())) {
+							distance.set(distances.get(distance.id()).getAsInt());
+						}
+					}
 				}
 			} catch (IOException | RuntimeException e) {
 				LOGGER.warn("Could not read {}, using defaults: {}", FILE, e.toString());
@@ -63,6 +92,18 @@ final class Settings {
 		}
 
 		Feature.applyLoaded();
+	}
+
+	private static void readIds(JsonObject root, String name, Consumer<String> action) {
+		if (root.has(name)) {
+			root.getAsJsonArray(name).forEach(id -> action.accept(id.getAsString()));
+		}
+	}
+
+	private static JsonArray array(Stream<String> ids) {
+		JsonArray array = new JsonArray();
+		ids.sorted().forEach(array::add);
+		return array;
 	}
 
 	static void save() {
@@ -74,11 +115,27 @@ final class Settings {
 			}
 		}
 
-		JsonArray hidden = new JsonArray();
-		XRay.HIDDEN_GROUPS.forEach(hidden::add);
+		JsonObject colors = new JsonObject();
+
+		for (Palette color : Palette.values()) {
+			if (!color.isDefault()) {
+				colors.addProperty(color.id(), color.hex());
+			}
+		}
+
+		JsonObject distances = new JsonObject();
+
+		for (Distance distance : Distance.values()) {
+			distances.addProperty(distance.id(), distance.value());
+		}
+
 		JsonObject root = new JsonObject();
 		root.add("options", options);
-		root.add("xray_hidden", hidden);
+		root.add("xray_hidden", array(XRay.HIDDEN_GROUPS.stream()));
+		root.add("tracked_mobs", array(Filters.MOBS.stream().map(type -> BuiltInRegistries.ENTITY_TYPE.getKey(type).toString())));
+		root.add("ground_items", array(Filters.ITEMS.stream().map(item -> BuiltInRegistries.ITEM.getKey(item).toString())));
+		root.add("colors", colors);
+		root.add("distances", distances);
 
 		try {
 			Files.createDirectories(FILE.getParent());
@@ -94,6 +151,17 @@ final class Settings {
 	/** Back to how the mod is when just installed. */
 	static void reset() {
 		XRay.HIDDEN_GROUPS.clear();
+		Filters.MOBS.clear();
+		Filters.ITEMS.clear();
+
+		for (Palette color : Palette.values()) {
+			color.load(color.defaultRgb());
+		}
+
+		for (Distance distance : Distance.values()) {
+			distance.reset();
+		}
+
 		Feature.resetAll();
 		XRay.refresh();
 		ItemSearch.setQuery("");

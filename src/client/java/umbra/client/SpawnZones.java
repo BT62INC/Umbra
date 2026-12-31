@@ -15,14 +15,11 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Marks the floor around the player where hostile mobs can appear: red at any time, yellow at night only. */
 final class SpawnZones {
-	private static final int RADIUS = 16;
 	private static final int HEIGHT = 8;
 	/** The area is read a few slices per tick, so that no tick gets long. */
 	private static final int SLICES_PER_TICK = 3;
 	/** How much darker the sky gets at midnight. */
 	private static final int NIGHT_DARKNESS = 11;
-	private static final int ALWAYS_COLOR = 0xFF3030;
-	private static final int NIGHT_COLOR = 0xFFE040;
 
 	/** Vertices relative to the origin, null when there is nothing to draw. */
 	record Mesh(BlockPos origin, @Nullable ByteBuffer quads) {
@@ -33,6 +30,8 @@ final class SpawnZones {
 	private static BlockPos origin = BlockPos.ZERO;
 	private static RegionMesh.Vertices quads = new RegionMesh.Vertices();
 	private static int nextSlice;
+	/** Of the scan in progress. */
+	private static int radius;
 
 	private SpawnZones() {
 	}
@@ -57,15 +56,16 @@ final class SpawnZones {
 		}
 
 		if (nextSlice == 0) {
-			origin = client.player.blockPosition().offset(-RADIUS, -HEIGHT, -RADIUS);
+			radius = Distance.SPAWN_ZONES.value();
+			origin = client.player.blockPosition().offset(-radius, -HEIGHT, -radius);
 			quads = new RegionMesh.Vertices();
 		}
 
-		for (int i = 0; i < SLICES_PER_TICK && nextSlice <= 2 * RADIUS; i++) {
+		for (int i = 0; i < SLICES_PER_TICK && nextSlice <= 2 * radius; i++) {
 			scanSlice(level, nextSlice++);
 		}
 
-		if (nextSlice > 2 * RADIUS) {
+		if (nextSlice > 2 * radius) {
 			nextSlice = 0;
 			finished = new Mesh(origin, quads.finish());
 		}
@@ -77,7 +77,7 @@ final class SpawnZones {
 		int blockLightLimit = level.dimensionType().monsterSpawnBlockLightLimit();
 		int lightLimit = level.dimensionType().monsterSpawnLightTest().getMaxValue();
 
-		for (int z = 0; z <= 2 * RADIUS; z++) {
+		for (int z = 0; z <= 2 * radius; z++) {
 			for (int y = 0; y <= 2 * HEIGHT; y++) {
 				pos.setWithOffset(origin, x, y, z);
 				BlockState state = level.getBlockState(pos);
@@ -106,7 +106,7 @@ final class SpawnZones {
 					double thickness = state.isAir() ? 0 : state.getShape(level, pos).max(Direction.Axis.Y);
 					float height = y + 0.02F + (thickness > 0 && thickness < 0.3 ? (float) thickness : 0);
 					boolean always = Math.max(blockLight, skyLight) <= lightLimit;
-					RegionMesh.addQuad(quads, 1, true, 0, 0.08F, 0.08F, 0.92F, 0.92F, x, height, z, always ? ALWAYS_COLOR : NIGHT_COLOR, 0x70);
+					RegionMesh.addQuad(quads, 1, true, 0, 0.08F, 0.08F, 0.92F, 0.92F, x, height, z, always ? Palette.SPAWN_ALWAYS.rgb() : Palette.SPAWN_NIGHT.rgb(), 0x70);
 				}
 			}
 		}

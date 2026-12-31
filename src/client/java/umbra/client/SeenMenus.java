@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 import org.jspecify.annotations.Nullable;
@@ -18,6 +19,7 @@ import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
 
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -120,6 +122,14 @@ final class SeenMenus {
 		}
 
 		return Inspector.Content.items(items, true);
+	}
+
+	static void forEachVillager(BiConsumer<UUID, List<MerchantOffer>> action) {
+		SEEN.forEach((key, content) -> {
+			if (key instanceof UUID id && !content.trades().isEmpty()) {
+				action.accept(id, content.trades());
+			}
+		});
 	}
 
 	static void forEachBlock(BiConsumer<GlobalPos, List<ItemStack>> action) {

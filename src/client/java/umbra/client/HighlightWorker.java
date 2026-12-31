@@ -42,21 +42,21 @@ final class HighlightWorker {
 
 	/** Blocks shown one by one. */
 	enum BlockKind {
-		SHRIEKER(0xFF7A00, 0.5F, RegionMesh.Layer.SCULK_BLOCKS),
-		CATALYST(0xFF3DDC, 1.0F, RegionMesh.Layer.SCULK_BLOCKS),
-		CHEST(0xFFC814, 1.0F, RegionMesh.Layer.CHESTS),
-		ENDER_CHEST(0x9B5CFF, 1.0F, RegionMesh.Layer.CHESTS),
-		BARREL(0xC98A4A, 1.0F, RegionMesh.Layer.BARRELS),
-		SPAWNER(0xFF2060, 1.0F, RegionMesh.Layer.SPAWNERS),
-		NETHER_PORTAL(0xA020FF, 1.0F, RegionMesh.Layer.PORTALS),
-		END_PORTAL(0x20E0C0, 0.8F, RegionMesh.Layer.PORTALS);
+		SHRIEKER(Palette.SHRIEKERS, 0.5F, RegionMesh.Layer.SCULK_BLOCKS),
+		CATALYST(Palette.CATALYSTS, 1.0F, RegionMesh.Layer.SCULK_BLOCKS),
+		CHEST(Palette.CHESTS, 1.0F, RegionMesh.Layer.CHESTS),
+		ENDER_CHEST(Palette.ENDER_CHESTS, 1.0F, RegionMesh.Layer.CHESTS),
+		BARREL(Palette.BARRELS, 1.0F, RegionMesh.Layer.BARRELS),
+		SPAWNER(Palette.SPAWNERS, 1.0F, RegionMesh.Layer.SPAWNERS),
+		NETHER_PORTAL(Palette.NETHER_PORTALS, 1.0F, RegionMesh.Layer.PORTALS),
+		END_PORTAL(Palette.END_PORTALS, 0.8F, RegionMesh.Layer.PORTALS);
 
 		static final BlockKind[] VALUES = values();
-		final int color;
+		final Palette color;
 		final float height;
 		final RegionMesh.Layer layer;
 
-		BlockKind(int color, float height, RegionMesh.Layer layer) {
+		BlockKind(Palette color, float height, RegionMesh.Layer layer) {
 			this.color = color;
 			this.height = height;
 			this.layer = layer;
