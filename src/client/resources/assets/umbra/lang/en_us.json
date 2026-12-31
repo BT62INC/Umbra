@@ -253,5 +253,20 @@
 	"toast.umbra.farm.full": "Inventory full",
 	"toast.umbra.farm.sell": "Selling failed",
 	"toast.umbra.farm.sword": "No sword, or worn out",
-	"toast.umbra.farm.food": "Nothing left to eat"
+	"toast.umbra.farm.food": "Nothing left to eat",
+	"key.umbra.auto_alchemy": "Auto alchemy (on/off)",
+	"feature.umbra.auto_alchemy": "Auto alchemy",
+	"feature.umbra.auto_alchemy.info": "Buys fire resistance potions with /shop and throws them where you look, up to the budget.",
+	"toast.umbra.alchemy.stopped": "Auto alchemy off",
+	"toast.umbra.alchemy.done": "Budget spent",
+	"toast.umbra.alchemy.summary": "%s potions, $%s",
+	"toast.umbra.alchemy.moved": "You moved",
+	"toast.umbra.alchemy.hurt": "You got hurt",
+	"toast.umbra.alchemy.far": "Too far from your spot",
+	"toast.umbra.alchemy.shop": "Shop not recognized",
+	"toast.umbra.alchemy.buy": "Purchase failed",
+	"toast.umbra.alchemy.price": "The price went up",
+	"toast.umbra.alchemy.throw": "Throwing refused",
+	"toast.umbra.alchemy.hotbar": "Free a hotbar slot",
+	"distance.umbra.alchemy_budget": "Auto alchemy budget"
 }

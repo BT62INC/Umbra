@@ -253,5 +253,20 @@
 	"toast.umbra.farm.full": "Pełny ekwipunek",
 	"toast.umbra.farm.sell": "Sprzedaż nieudana",
 	"toast.umbra.farm.sword": "Brak miecza/zużyty",
-	"toast.umbra.farm.food": "Brak jedzenia"
+	"toast.umbra.farm.food": "Brak jedzenia",
+	"key.umbra.auto_alchemy": "Auto alchemia (wł./wył.)",
+	"feature.umbra.auto_alchemy": "Auto alchemia",
+	"feature.umbra.auto_alchemy.info": "Kupuje mikstury ognioodporności przez /shop i rzuca tam, gdzie patrzysz, do limitu budżetu.",
+	"toast.umbra.alchemy.stopped": "Auto alchemia stop",
+	"toast.umbra.alchemy.done": "Budżet wydany",
+	"toast.umbra.alchemy.summary": "Mikstury: %s, %s $",
+	"toast.umbra.alchemy.moved": "Poruszono się",
+	"toast.umbra.alchemy.hurt": "Otrzymano obrażenia",
+	"toast.umbra.alchemy.far": "Za daleko od miejsca",
+	"toast.umbra.alchemy.shop": "Nieznany sklep",
+	"toast.umbra.alchemy.buy": "Zakup nieudany",
+	"toast.umbra.alchemy.price": "Cena wzrosła",
+	"toast.umbra.alchemy.throw": "Rzut odrzucony",
+	"toast.umbra.alchemy.hotbar": "Pełny pasek",
+	"distance.umbra.alchemy_budget": "Budżet Auto alchemii"
 }

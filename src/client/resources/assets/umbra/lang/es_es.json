@@ -253,5 +253,20 @@
 	"toast.umbra.farm.full": "Inventario lleno",
 	"toast.umbra.farm.sell": "La venta falló",
 	"toast.umbra.farm.sword": "Sin espada o gastada",
-	"toast.umbra.farm.food": "Nada para comer"
+	"toast.umbra.farm.food": "Nada para comer",
+	"key.umbra.auto_alchemy": "Auto alquimia (sí/no)",
+	"feature.umbra.auto_alchemy": "Auto alquimia",
+	"feature.umbra.auto_alchemy.info": "Compra pociones antifuego con /shop y las lanza donde miras, hasta el presupuesto.",
+	"toast.umbra.alchemy.stopped": "Auto alquimia parada",
+	"toast.umbra.alchemy.done": "Presupuesto gastado",
+	"toast.umbra.alchemy.summary": "%s pociones, %s $",
+	"toast.umbra.alchemy.moved": "Te has movido",
+	"toast.umbra.alchemy.hurt": "Te han hecho daño",
+	"toast.umbra.alchemy.far": "Lejos de tu sitio",
+	"toast.umbra.alchemy.shop": "Tienda desconocida",
+	"toast.umbra.alchemy.buy": "La compra falló",
+	"toast.umbra.alchemy.price": "El precio ha subido",
+	"toast.umbra.alchemy.throw": "Lanzamiento negado",
+	"toast.umbra.alchemy.hotbar": "Barra rápida llena",
+	"distance.umbra.alchemy_budget": "Presupuesto Auto alquimia"
 }

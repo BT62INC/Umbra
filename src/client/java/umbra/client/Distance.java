@@ -5,7 +5,7 @@ import java.util.Locale;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-/** How far each option reaches. */
+/** What is set with a slider: how far each option reaches, and a budget. */
 enum Distance {
 	/** In chunks. Every step costs a lot more scanning. */
 	CAVES(2, 10, 1, 6),
@@ -16,7 +16,9 @@ enum Distance {
 	CREEPER_ALERT(6, 32, 2, 12),
 	ITEM_NAMES(8, 64, 4, 32),
 	LOOK(4, 48, 4, 24),
-	HEALTH(8, 64, 4, 24);
+	HEALTH(8, 64, 4, 24),
+	/** Money of the server, for each time {@link AutoAlchemy} is started. */
+	ALCHEMY_BUDGET(500, 50_000, 500, 5000);
 
 	final int min;
 	final int max;
@@ -42,7 +44,7 @@ enum Distance {
 
 	Component valueLabel() {
 		return isUnlimited() ? Component.translatable("distance.umbra.unlimited")
-				: Component.literal(value + (this == CAVES ? " chunks" : " m"));
+				: Component.literal(value + (this == CAVES ? " chunks" : this == ALCHEMY_BUDGET ? " $" : " m"));
 	}
 
 	boolean isUnlimited() {

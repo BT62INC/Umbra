@@ -18,7 +18,7 @@ public enum Category {
 	ALERTS("alerts", () -> Items.BELL, Feature.TARGETING, Feature.CREEPER_ALERT, Feature.EXPLOSIONS, Feature.PLAYER_ALERT),
 	STORAGE("storage", () -> Items.SHULKER_BOX, Feature.CONTAINER_INFO, Feature.AUTO_OPEN, Feature.SHULKER_INFO, Feature.ENDER_CHEST_INFO),
 	INFO("info", () -> Items.SPYGLASS, Feature.VILLAGER_INFO, Feature.ENTITY_HEALTH, Feature.HORSE_INFO, Feature.GEAR_INFO),
-	MISC("misc", () -> Items.ENDER_EYE, Feature.FREECAM, Feature.INVENTORY_MOVE, Feature.FULLBRIGHT, Feature.NO_DARKNESS, Feature.CLEAR_VIEW, Feature.TRAIL, Feature.AUTO_FARM);
+	MISC("misc", () -> Items.ENDER_EYE, Feature.FREECAM, Feature.INVENTORY_MOVE, Feature.FULLBRIGHT, Feature.NO_DARKNESS, Feature.CLEAR_VIEW, Feature.TRAIL, Feature.AUTO_FARM, Feature.AUTO_ALCHEMY);
 
 	private final String id;
 	private final Supplier<ItemLike> icon;

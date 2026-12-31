@@ -16,6 +16,7 @@ Mod Fabric côté client pour Minecraft 1.21.11 : un menu rond pour voir les gro
 | **J** | le Panneau complet |
 | **K** (maintenir) | un menu rond avec seulement tes favoris |
 | **N** | allume ou éteint « Auto endermen » |
+| **U** | allume ou éteint « Auto alchimie » |
 
 Pour choisir tes favoris (10 au maximum) : dans le Panneau complet, onglet Options, clic droit sur une option. Une étoile apparaît dessus.
 
@@ -27,7 +28,7 @@ Sous le menu rond, deux boutons :
 - **Panneau complet** : ouvre la deuxième interface, qui reste ouverte sans tenir la touche (Échap pour fermer). Onze onglets, décrits plus bas : options, recherche, blocs, bases, blocs X-Ray, mobs suivis, items au sol, amis, couleurs, distances et langue.
 - **Tout réinitialiser** : remet tout comme à l'installation : options, blocs cherchés, blocs X-Ray, filtres, amis, favoris, couleurs, distances et langue (pas la liste des bases). Il faut cliquer deux fois.
 
-Tes choix sont gardés d'une partie à l'autre, dans `config/umbra.json` (sauf Freecam, Auto endermen et la recherche en cours).
+Tes choix sont gardés d'une partie à l'autre, dans `config/umbra.json` (sauf Freecam, Auto endermen, Auto alchimie et la recherche en cours).
 
 ## Toutes les options, et où elles sont
 
@@ -120,6 +121,7 @@ En solo, « Coffres & co » et « Villageois » marchent de loin et sont toujour
 | **Vue claire** | enlève le brouillard (air, eau, lave, neige poudreuse), la cécité, et les flammes, l'eau, la citrouille et le givre sur l'écran. Ne touche pas à l'obscurité du Warden (« No Darkness ») ni à la lumière (« Fullbright ») |
 | **Fil d'Ariane** | une ligne montre le chemin parcouru depuis que l'option est allumée. Effacée si tu l'éteins ou changes de dimension |
 | **Auto endermen** | pour une farm à endermen : tape ceux que tu vises, mange, vend les perles avec `/sell` quand l'inventaire est plein et jette les têtes d'enderman derrière toi. Il lui faut un serveur où `/sell` ouvre un menu de vente. [Tout est expliqué dans le wiki](https://github.com/BT62INC/Umbra/wiki/Divers#auto-endermen) |
+| **Auto alchimie** | pour monter une compétence d'alchimie : achète des Splash Potion of Fire Resistance avec `/shop` et les lance là où tu regardes, jusqu'à dépenser le budget. Il lui faut un serveur avec le bon menu `/shop`. [Tout est expliqué dans le wiki](https://github.com/BT62INC/Umbra/wiki/Divers#auto-alchimie) |
 
 ### Base finder
 
@@ -151,7 +153,7 @@ Tout est gardé après la déconnexion, séparément pour chaque monde et chaque
 | **Items au sol** | choisis les items montrés par « Items au sol ». « Précieux » ajoute d'un coup diamant, netherite, élytres, totems… Rien de choisi = tous |
 | **Amis** | les joueurs ignorés par « Alerte joueur » : clique sur un joueur connecté, ou tape un pseudo puis « Ajouter » |
 | **Couleurs** | la couleur de chaque surlignage : 16 couleurs toutes prêtes ou un code comme `#FF8800` |
-| **Distances** | portée des grottes (2 à 10 chunks), des zones de spawn (8 à 32 blocs), du Tracker, des alertes joueur et creeper, des noms d'items au sol, de « Coffres & co » / « Villageois » et de la vie. Plus de chunks de grottes = plus de calcul |
+| **Distances** | portée des grottes (2 à 10 chunks), des zones de spawn (8 à 32 blocs), du Tracker, des alertes joueur et creeper, des noms d'items au sol, de « Coffres & co » / « Villageois » et de la vie, plus le budget de « Auto alchimie ». Plus de chunks de grottes = plus de calcul |
 | **Langue** | la langue des textes d'Umbra : celle du jeu (de base), anglais, français, espagnol, allemand, italien, portugais, polonais ou russe. Les noms d'items, de blocs et de mobs restent dans la langue du jeu |
 
 En solo, la recherche lit tous les stockages et villageois chargés autour de toi. En multi, seulement les stockages que tu as déjà ouverts ou vus avec « Coffres & co », et les villageois que tu as ouverts, jusqu'à ta déconnexion. Les coffres dont le butin n'est pas encore généré, les ender chests et les minecarts ne sont pas cherchés.
@@ -160,7 +162,7 @@ En solo, la recherche lit tous les stockages et villageois chargés autour de to
 
 | Quoi | Où |
 | --- | --- |
-| **Changer les touches H, J, K et N** | Options > Contrôles > Assignation des touches > Umbra |
+| **Changer les touches H, J, K, N et U** | Options > Contrôles > Assignation des touches > Umbra |
 | **Mise à jour** | automatique : au lancement, Umbra demande à GitHub s'il existe une version plus récente et te prévient en jeu avec un lien. Rien n'est téléchargé tout seul |
 
 ## Installer

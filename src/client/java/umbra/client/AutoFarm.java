@@ -123,6 +123,7 @@ public final class AutoFarm {
 	}
 
 	private static void begin(Minecraft client, LocalPlayer player) {
+		Feature.AUTO_ALCHEMY.change(false);
 		owner = player;
 		level = client.level;
 		home = player.position();

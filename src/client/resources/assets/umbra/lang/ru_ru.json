@@ -253,5 +253,20 @@
 	"toast.umbra.farm.full": "Инвентарь полон",
 	"toast.umbra.farm.sell": "Продажа не удалась",
 	"toast.umbra.farm.sword": "Нет меча или изношен",
-	"toast.umbra.farm.food": "Нечего есть"
+	"toast.umbra.farm.food": "Нечего есть",
+	"key.umbra.auto_alchemy": "Авто-алхимия (вкл/выкл)",
+	"feature.umbra.auto_alchemy": "Авто-алхимия",
+	"feature.umbra.auto_alchemy.info": "Покупает зелья огнестойкости через /shop и бросает туда, куда вы смотрите, пока есть бюджет.",
+	"toast.umbra.alchemy.stopped": "Авто-алхимия: стоп",
+	"toast.umbra.alchemy.done": "Бюджет потрачен",
+	"toast.umbra.alchemy.summary": "Зелий: %s, %s $",
+	"toast.umbra.alchemy.moved": "Вы сдвинулись",
+	"toast.umbra.alchemy.hurt": "Вы получили урон",
+	"toast.umbra.alchemy.far": "Слишком далеко",
+	"toast.umbra.alchemy.shop": "Магазин не распознан",
+	"toast.umbra.alchemy.buy": "Покупка не удалась",
+	"toast.umbra.alchemy.price": "Цена выросла",
+	"toast.umbra.alchemy.throw": "Бросок отклонён",
+	"toast.umbra.alchemy.hotbar": "Нет места в панели",
+	"distance.umbra.alchemy_budget": "Бюджет авто-алхимии"
 }
