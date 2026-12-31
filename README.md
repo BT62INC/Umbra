@@ -13,9 +13,16 @@ Mod Fabric côté client pour Minecraft 1.21.11 : un menu rond pour voir les gro
 Maintiens **H** : un menu rond s'ouvre. Clique sur une catégorie pour l'ouvrir, puis sur une option pour l'activer ou la désactiver.
 Clique au centre (ou clic droit) pour revenir. Relâche H pour fermer ; si tu vises une option sans avoir cliqué, relâcher la choisit.
 
+Sous le menu rond, deux boutons :
+
+- **Panneau complet** : ouvre la deuxième interface, qui reste ouverte sans tenir la touche (Échap pour fermer). Trois onglets : toutes les options, le choix des blocs du X-Ray, et la recherche d'item.
+- **Tout réinitialiser** : remet toutes les options et le choix du X-Ray comme à l'installation. Il faut cliquer deux fois.
+
+Tes choix sont gardés d'une partie à l'autre, dans `config/umbra.json` (sauf Freecam et la recherche en cours).
+
 ## Toutes les options, et où elles sont
 
-Tout est éteint au lancement, sauf « Pseudos », « Shulkers » et « Ouverture auto » (qui ne sert que si « Coffres & co » est activé).
+Au départ, tout est éteint sauf « Pseudos », « Shulkers » et « Ouverture auto » (qui ne sert que si « Coffres & co » est activé).
 
 ### H > Grottes
 
@@ -24,12 +31,21 @@ Tout est éteint au lancement, sauf « Pseudos », « Shulkers » et « Ouvertur
 | **Toutes** | toutes les grottes en vert, à 6 chunks autour de toi (pas dans le Nether) |
 | **Grottes sculk** | zones de sculk en bleu clair |
 | **Hurleurs** | Sculk Shriekers en orange, Sculk Catalysts en rose |
+| **Bulle Warden** | alerte avec un son quand un Warden apparaît, distance, direction et colère du plus proche en haut de l'écran, et une bulle de 16 blocs autour de lui : la distance à laquelle il entend |
+
+### H > Monde
+
+| Option | Effet |
+| --- | --- |
+| **Zones de spawn** | le sol où les mobs hostiles peuvent apparaître, à 16 blocs autour de toi : rouge = à toute heure, jaune = la nuit seulement. Certains mobs et biomes ont leurs propres règles (slimes, champignons…) |
+| **Spawners** | spawners et trial spawners en rouge, à travers les blocs |
+| **Portails** | portails du Nether en violet, portails de l'End en turquoise, à travers les blocs |
 
 ### H > Butin
 
 | Option | Effet |
 | --- | --- |
-| **X-Ray** | seuls les minerais, coffres, tonneaux et spawners restent visibles (avec ou sans Sodium 0.8) |
+| **X-Ray** | seuls les minerais, coffres, tonneaux et spawners restent visibles (avec ou sans Sodium 0.8). Pour choisir lesquels : Panneau complet > Blocs X-Ray |
 | **Coffres** | coffres en jaune, ender chests en violet |
 | **Tonneaux** | tonneaux en marron |
 | **Minecarts** | toutes les sortes, en blanc |
@@ -70,11 +86,22 @@ En solo, « Coffres & co » et « Villageois » marchent de loin et sont toujour
 | **Fullbright** | tout est éclairé au maximum, même dans le noir |
 | **No Darkness** | enlève l'obscurité donnée par le Warden et les Sculk Shriekers (brouillard et écran qui s'assombrit). L'effet reste affiché dans l'inventaire |
 
+### H > Panneau complet
+
+| Onglet | Effet |
+| --- | --- |
+| **Options** | toutes les options ci-dessus sur une seule page |
+| **Blocs X-Ray** | choisis chaque minerai, coffres, tonneaux, spawners… Boutons « Tout » et « Rien » |
+| **Recherche** | tape un nom d'item ou un enchantement (« diamant », « raccommodage ») : les coffres qui en contiennent s'allument en rose avec la quantité, même s'il est dans une shulker rangée dedans. « Effacer » pour arrêter |
+
+En solo, la recherche lit tous les stockages chargés autour de toi. En multi, seulement ceux que tu as déjà ouverts ou vus avec « Coffres & co ». Les coffres dont le butin n'est pas encore généré, les ender chests et les minecarts ne sont pas cherchés.
+
 ### Ailleurs
 
 | Quoi | Où |
 | --- | --- |
 | **Changer la touche H** | Options > Contrôles > Assignation des touches > Umbra |
+| **Touche directe pour le panneau** | au même endroit, « Panneau d'options » (aucune touche de base) |
 | **Mise à jour** | automatique : au lancement, Umbra demande à GitHub s'il existe une version plus récente et te prévient en jeu avec un lien. Rien n'est téléchargé tout seul |
 
 ## Installer

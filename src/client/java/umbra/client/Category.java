@@ -10,7 +10,8 @@ import net.minecraft.world.level.ItemLike;
 
 /** Sub-menus of the radial menu. */
 public enum Category {
-	CAVES("caves", () -> Items.POINTED_DRIPSTONE, Feature.CAVES, Feature.SCULK, Feature.SCULK_BLOCKS),
+	CAVES("caves", () -> Items.POINTED_DRIPSTONE, Feature.CAVES, Feature.SCULK, Feature.SCULK_BLOCKS, Feature.WARDEN_BUBBLE),
+	WORLD("world", () -> Items.GRASS_BLOCK, Feature.SPAWN_ZONES, Feature.SPAWNERS, Feature.PORTALS),
 	LOOT("loot", () -> Items.CHEST, Feature.XRAY, Feature.CHESTS, Feature.BARRELS, Feature.MINECARTS, Feature.GROUND_ITEMS),
 	TRACKER("tracker", () -> Items.PLAYER_HEAD, Feature.PLAYERS, Feature.HOSTILE_MOBS, Feature.FRIENDLY_MOBS, Feature.NAMES),
 	INFO("info", () -> Items.SPYGLASS, Feature.CONTAINER_INFO, Feature.AUTO_OPEN, Feature.SHULKER_INFO, Feature.VILLAGER_INFO, Feature.ENTITY_HEALTH),

@@ -28,6 +28,7 @@ import org.jspecify.annotations.Nullable;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -45,6 +46,11 @@ public final class HighlightRenderer {
 			.withCull(false)
 			.build());
 
+	/** For marks on the floor: hidden by what is in front of them, unlike the rest. */
+	private static final RenderPipeline VISIBLE_FILL = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+			.withLocation(UmbraClient.id("pipeline/fill_visible"))
+			.build());
+
 	private static final int MAX_UPLOADS_PER_FRAME = 8;
 	private static final Vector4f WHITE = new Vector4f(1.0F);
 	private static final Vector3f NO_OFFSET = new Vector3f();
@@ -53,6 +59,8 @@ public final class HighlightRenderer {
 	private static final ConcurrentLinkedQueue<RegionMesh> UPLOADS = new ConcurrentLinkedQueue<>();
 	private static final Long2ObjectOpenHashMap<GpuRegion> REGIONS = new Long2ObjectOpenHashMap<>();
 	private static int epoch;
+	private static @Nullable GpuMesh spawnZones;
+	private static BlockPos spawnZonesOrigin = BlockPos.ZERO;
 
 	private HighlightRenderer() {
 	}
@@ -128,8 +136,23 @@ public final class HighlightRenderer {
 		}
 	}
 
+	private static void updateSpawnZones() {
+		SpawnZones.Mesh mesh = SpawnZones.takeFinished();
+
+		if (spawnZones != null && (mesh != null || !Feature.SPAWN_ZONES.enabled() || Minecraft.getInstance().level == null)) {
+			spawnZones.buffer().close();
+			spawnZones = null;
+		}
+
+		if (mesh != null) {
+			spawnZones = GpuMesh.upload(mesh.quads());
+			spawnZonesOrigin = mesh.origin();
+		}
+	}
+
 	static void render(WorldRenderContext context) {
 		upload();
+		updateSpawnZones();
 		Vec3 camera = context.worldState().cameraRenderState.pos;
 		List<List<Draw>> quads = new ArrayList<>();
 		List<List<Draw>> lines = new ArrayList<>();
@@ -156,6 +179,8 @@ public final class HighlightRenderer {
 		RegionMesh.Vertices entityQuads = new RegionMesh.Vertices();
 		RegionMesh.Vertices entityLines = new RegionMesh.Vertices();
 		EntityHighlights.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
+		WardenAlert.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
+		ItemSearch.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
 		GpuMesh entityQuadMesh = GpuMesh.upload(entityQuads.finish());
 		GpuMesh entityLineMesh = GpuMesh.upload(entityLines.finish());
 
@@ -167,7 +192,14 @@ public final class HighlightRenderer {
 			add(lines.getLast(), entityLineMesh, transform);
 		}
 
-		int maxVertices = quads.stream().mapToInt(HighlightRenderer::maxVertices).max().orElse(0);
+		List<Draw> floor = new ArrayList<>();
+
+		if (spawnZones != null) {
+			add(floor, spawnZones, transform((float) (spawnZonesOrigin.getX() - camera.x), (float) (spawnZonesOrigin.getY() - camera.y),
+					(float) (spawnZonesOrigin.getZ() - camera.z)));
+		}
+
+		int maxVertices = Math.max(maxVertices(floor), quads.stream().mapToInt(HighlightRenderer::maxVertices).max().orElse(0));
 
 		if (maxVertices == 0 && lines.stream().allMatch(List::isEmpty)) {
 			return;
@@ -179,8 +211,10 @@ public final class HighlightRenderer {
 
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Umbra",
 				target.getColorTextureView(), OptionalInt.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
+			drawQuads(pass, VISIBLE_FILL, floor, indices, quadIndices.type());
+
 			for (int i = 0; i < quads.size(); i++) {
-				drawQuads(pass, quads.get(i), indices, quadIndices.type());
+				drawQuads(pass, FILL, quads.get(i), indices, quadIndices.type());
 				drawLines(pass, lines.get(i));
 			}
 		}
@@ -215,12 +249,12 @@ public final class HighlightRenderer {
 		return max;
 	}
 
-	private static void drawQuads(RenderPass pass, List<Draw> draws, GpuBuffer indices, VertexFormat.IndexType indexType) {
+	private static void drawQuads(RenderPass pass, RenderPipeline pipeline, List<Draw> draws, GpuBuffer indices, VertexFormat.IndexType indexType) {
 		if (draws.isEmpty()) {
 			return;
 		}
 
-		pass.setPipeline(FILL);
+		pass.setPipeline(pipeline);
 		RenderSystem.bindDefaultUniforms(pass);
 		pass.setIndexBuffer(indices, indexType);
 

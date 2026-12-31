@@ -43,7 +43,7 @@ public final class Freecam {
 			if (client.player != null) {
 				Feature.FREECAM.set(false);
 			} else {
-				owner = null;
+				Feature.FREECAM.change(false);
 			}
 		}
 	}

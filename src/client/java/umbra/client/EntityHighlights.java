@@ -83,7 +83,7 @@ final class EntityHighlights {
 		return 0;
 	}
 
-	private static AABB addBox(Entity entity, float partialTick, Vec3 camera, RegionMesh.Vertices quads, RegionMesh.Vertices lines, int color) {
+	static AABB addBox(Entity entity, float partialTick, Vec3 camera, RegionMesh.Vertices quads, RegionMesh.Vertices lines, int color) {
 		Vec3 offset = entity.getPosition(partialTick).subtract(entity.position()).subtract(camera);
 		AABB box = entity.getBoundingBox().move(offset);
 		RegionMesh.addBox(quads, lines, (float) box.minX, (float) box.minY, (float) box.minZ,
@@ -122,6 +122,11 @@ final class EntityHighlights {
 	/** Names of tracked entities and ground items, and health. */
 	static void renderLabels(GuiGraphics graphics, DeltaTracker deltaTracker) {
 		Minecraft client = Minecraft.getInstance();
+
+		if (client.level != null && client.player != null) {
+			ItemSearch.renderLabels(client, graphics);
+		}
+
 		boolean names = isTracking() && Feature.NAMES.enabled();
 
 		if (!names && !Feature.GROUND_ITEMS.enabled() && !Feature.ENTITY_HEALTH.enabled() || client.level == null || client.player == null) {
@@ -165,8 +170,12 @@ final class EntityHighlights {
 	}
 
 	private static void drawAbove(Minecraft client, GuiGraphics graphics, Entity entity, float partialTick, String text, int color, int offsetY) {
+		drawAt(client, graphics, entity.getPosition(partialTick).add(0, entity.getBbHeight() + 0.5, 0), text, color, offsetY);
+	}
+
+	/** Text at a place in the world. */
+	static void drawAt(Minecraft client, GuiGraphics graphics, Vec3 head, String text, int color, int offsetY) {
 		Camera camera = client.gameRenderer.getMainCamera();
-		Vec3 head = entity.getPosition(partialTick).add(0, entity.getBbHeight() + 0.5, 0);
 
 		if (head.subtract(camera.position()).dot(new Vec3(camera.forwardVector())) <= 0.05) {
 			return;

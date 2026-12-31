@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 
 import org.jspecify.annotations.Nullable;
 
@@ -119,6 +120,14 @@ final class SeenMenus {
 		}
 
 		return Inspector.Content.items(items, true);
+	}
+
+	static void forEachBlock(BiConsumer<GlobalPos, List<ItemStack>> action) {
+		SEEN.forEach((key, content) -> {
+			if (key instanceof GlobalPos pos) {
+				action.accept(pos, content.items());
+			}
+		});
 	}
 
 	static Inspector.@Nullable Content get(LookTarget target) {

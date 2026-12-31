@@ -32,6 +32,9 @@ public final class RadialMenuScreen extends Screen {
 	private static final int INNER_RADIUS = 42;
 	private static final int DEAD_ZONE = 14;
 
+	private static final int BUTTON_HEIGHT = 16;
+	private static final int BUTTON_GAP = 6;
+
 	private static final int COLOR_OFF = 0xB0141820;
 	private static final int COLOR_OFF_HOVERED = 0xE0465468;
 	private static final int COLOR_ON = 0xC0147A3C;
@@ -52,6 +55,17 @@ public final class RadialMenuScreen extends Screen {
 		}
 	}
 
+	/** Below the ring, on the first page only. */
+	private enum Button {
+		PANEL("menu.umbra.panel"), RESET("menu.umbra.reset");
+
+		final Component label;
+
+		Button(String key) {
+			label = Component.translatable(key);
+		}
+	}
+
 	/** Null on the first page. */
 	private @Nullable Category page;
 	private List<Entry> entries = entriesOf(null);
@@ -65,6 +79,9 @@ public final class RadialMenuScreen extends Screen {
 	private int hovered = -1;
 	/** Set by a click, until the mouse moves to another entry: releasing the key must not toggle it a second time. */
 	private int clickedEntry = -1;
+	private @Nullable Button hoveredButton;
+	/** The reset takes two clicks. */
+	private boolean resetArmed;
 
 	public RadialMenuScreen() {
 		super(Component.translatable("menu.umbra.title"));
@@ -204,13 +221,64 @@ public final class RadialMenuScreen extends Screen {
 			graphics.drawCenteredString(font, Component.translatable("menu.umbra.back"), centerX, centerY - 4, 0xFFFFFFFF);
 		}
 
-		graphics.drawCenteredString(font, Component.translatable("menu.umbra.hint"), centerX, centerY + OUTER_RADIUS + 6, 0xFFD0D0D0);
+		graphics.drawCenteredString(font, Component.translatable("menu.umbra.hint"), centerX, Math.max(2, centerY - OUTER_RADIUS - 14), 0xFFD0D0D0);
+
+		if (page == null) {
+			for (Button button : Button.values()) {
+				boolean aimed = button == hoveredButton;
+				int x = buttonX(button);
+				int color = button == Button.RESET ? aimed ? 0xF0C03030 : 0xC0702020 : aimed ? COLOR_OFF_HOVERED : COLOR_OFF;
+				graphics.fill(x, buttonY(), x + buttonWidth(button), buttonY() + BUTTON_HEIGHT, color);
+				graphics.drawCenteredString(font, labelOf(button), x + buttonWidth(button) / 2, buttonY() + 4, 0xFFFFFFFF);
+			}
+		}
+	}
+
+	private Component labelOf(Button button) {
+		return button == Button.RESET && resetArmed ? Component.translatable("menu.umbra.reset.confirm") : button.label;
+	}
+
+	/** Wide enough for both texts of the reset button, so that it does not move under the mouse. */
+	private int buttonWidth(Button button) {
+		int text = font.width(button.label);
+		return 12 + (button == Button.RESET ? Math.max(text, font.width(Component.translatable("menu.umbra.reset.confirm"))) : text);
+	}
+
+	private int buttonX(Button button) {
+		int total = buttonWidth(Button.PANEL) + BUTTON_GAP + buttonWidth(Button.RESET);
+		return (width - total) / 2 + (button == Button.RESET ? buttonWidth(Button.PANEL) + BUTTON_GAP : 0);
+	}
+
+	private int buttonY() {
+		return Math.min(height / 2 + OUTER_RADIUS + 6, height - BUTTON_HEIGHT - 2);
+	}
+
+	private @Nullable Button buttonAt(double mouseX, double mouseY) {
+		if (page == null && mouseY >= buttonY() && mouseY < buttonY() + BUTTON_HEIGHT) {
+			for (Button button : Button.values()) {
+				if (mouseX >= buttonX(button) && mouseX < buttonX(button) + buttonWidth(button)) {
+					return button;
+				}
+			}
+		}
+
+		return null;
 	}
 
 	private void updateHovered(double mouseX, double mouseY) {
 		double dx = mouseX - width / 2.0;
 		double dy = mouseY - height / 2.0;
 		hovered = dx * dx + dy * dy < DEAD_ZONE * DEAD_ZONE ? -1 : (int) (turnOf(dx, dy) * entries.size()) % entries.size();
+
+		hoveredButton = buttonAt(mouseX, mouseY);
+
+		if (hoveredButton != null) {
+			hovered = -1;
+		}
+
+		if (hoveredButton != Button.RESET) {
+			resetArmed = false;
+		}
 
 		if (hovered != clickedEntry) {
 			clickedEntry = -1;
@@ -246,6 +314,19 @@ public final class RadialMenuScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		updateHovered(event.x(), event.y());
+
+		if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && hoveredButton != null) {
+			if (hoveredButton == Button.PANEL) {
+				minecraft.setScreen(new SettingsScreen());
+			} else if (resetArmed) {
+				resetArmed = false;
+				Settings.reset();
+			} else {
+				resetArmed = true;
+			}
+
+			return true;
+		}
 
 		if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT || event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && hovered < 0) {
 			if (page != null) {
@@ -284,9 +365,12 @@ public final class RadialMenuScreen extends Screen {
 
 		updateHovered(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()), minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()));
 		Feature choice = hovered < 0 || hovered == clickedEntry ? null : entries.get(hovered).feature();
+		boolean openPanel = hoveredButton == Button.PANEL;
 		onClose();
 
-		if (choice != null) {
+		if (openPanel) {
+			minecraft.setScreen(new SettingsScreen());
+		} else if (choice != null) {
 			choice.toggle();
 		}
 	}

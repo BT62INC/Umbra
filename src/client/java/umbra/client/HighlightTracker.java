@@ -55,6 +55,8 @@ public final class HighlightTracker {
 	private boolean chests;
 	private boolean barrels;
 	private boolean caves;
+	private boolean spawners;
+	private boolean portals;
 	private int ticks;
 	private long maxTickNanos;
 
@@ -73,11 +75,17 @@ public final class HighlightTracker {
 
 	/** Is this block shown by one of the enabled highlights, caves aside? */
 	private boolean isRelevant(BlockState state) {
-		return sculk && isZoneBlock(state) || chests && state.getBlock() instanceof AbstractChestBlock || barrels && state.getBlock() == Blocks.BARREL;
+		return sculk && isZoneBlock(state) || chests && state.getBlock() instanceof AbstractChestBlock || barrels && state.getBlock() == Blocks.BARREL
+				|| (spawners || portals) && isSpawnerOrPortal(state.getBlock());
+	}
+
+	private boolean isSpawnerOrPortal(Block block) {
+		HighlightWorker.BlockKind kind = HighlightWorker.BlockKind.of(block);
+		return kind != null && (spawners && kind.layer == RegionMesh.Layer.SPAWNERS || portals && kind.layer == RegionMesh.Layer.PORTALS);
 	}
 
 	private boolean active() {
-		return sculk || chests || barrels || caves;
+		return sculk || chests || barrels || caves || spawners || portals;
 	}
 
 	/** Everything is read again; what is already on screen stays until its replacement is ready. */
@@ -86,6 +94,8 @@ public final class HighlightTracker {
 		chests = Feature.CHESTS.enabled();
 		barrels = Feature.BARRELS.enabled();
 		caves = Feature.CAVES.enabled();
+		spawners = Feature.SPAWNERS.enabled();
+		portals = Feature.PORTALS.enabled();
 
 		if (!active()) {
 			clearScan();

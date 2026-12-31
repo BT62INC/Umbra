@@ -19,6 +19,10 @@ public final class UmbraClient implements ClientModInitializer {
 	public static final KeyMapping MENU = new KeyMapping("key.umbra.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_H,
 			KeyMapping.Category.register(id("main")));
 
+	/** Not bound by default: the panel also opens from the radial menu. */
+	public static final KeyMapping PANEL = new KeyMapping("key.umbra.panel", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(),
+			MENU.getCategory());
+
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
@@ -26,12 +30,14 @@ public final class UmbraClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		KeyBindingHelper.registerKeyBinding(MENU);
+		KeyBindingHelper.registerKeyBinding(PANEL);
 
 		HighlightTracker tracker = HighlightTracker.INSTANCE;
 		ClientChunkEvents.CHUNK_LOAD.register(tracker::onChunkLoad);
 		ClientChunkEvents.CHUNK_UNLOAD.register(tracker::onChunkUnload);
 		ClientTickEvents.START_CLIENT_TICK.register(HeldKeys::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			Settings.loadOnce();
 			boolean pressed = false;
 
 			while (MENU.consumeClick()) {
@@ -42,17 +48,27 @@ public final class UmbraClient implements ClientModInitializer {
 				client.setScreen(new RadialMenuScreen());
 			}
 
+			while (PANEL.consumeClick()) {
+				if (client.player != null && client.screen == null) {
+					client.setScreen(new SettingsScreen());
+				}
+			}
+
 			UpdateChecker.tick(client);
 			Freecam.tick(client);
 			SeenMenus.tick(client);
 			AutoOpen.tick(client);
 			Inspector.tick(client);
 			EntityHighlights.tick(client);
+			ItemSearch.tick(client);
+			SpawnZones.tick(client);
+			WardenAlert.tick(client);
 			tracker.tick(client.level);
 		});
 		WorldRenderEvents.END_MAIN.register(HighlightRenderer::render);
 		HudElementRegistry.addFirst(id("tracker_labels"), EntityHighlights::renderLabels);
 		HudElementRegistry.addLast(id("look_info"), Inspector::render);
+		HudElementRegistry.addLast(id("warden_alert"), WardenAlert::render);
 		SeenMenus.register();
 		AutoOpen.register();
 		// Without this the game crashes on tooltips it does not know.

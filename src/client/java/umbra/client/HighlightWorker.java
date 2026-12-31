@@ -46,7 +46,10 @@ final class HighlightWorker {
 		CATALYST(0xFF3DDC, 1.0F, RegionMesh.Layer.SCULK_BLOCKS),
 		CHEST(0xFFC814, 1.0F, RegionMesh.Layer.CHESTS),
 		ENDER_CHEST(0x9B5CFF, 1.0F, RegionMesh.Layer.CHESTS),
-		BARREL(0xC98A4A, 1.0F, RegionMesh.Layer.BARRELS);
+		BARREL(0xC98A4A, 1.0F, RegionMesh.Layer.BARRELS),
+		SPAWNER(0xFF2060, 1.0F, RegionMesh.Layer.SPAWNERS),
+		NETHER_PORTAL(0xA020FF, 1.0F, RegionMesh.Layer.PORTALS),
+		END_PORTAL(0x20E0C0, 0.8F, RegionMesh.Layer.PORTALS);
 
 		static final BlockKind[] VALUES = values();
 		final int color;
@@ -68,6 +71,12 @@ final class HighlightWorker {
 				return ENDER_CHEST;
 			} else if (block == Blocks.BARREL) {
 				return BARREL;
+			} else if (block == Blocks.SPAWNER || block == Blocks.TRIAL_SPAWNER) {
+				return SPAWNER;
+			} else if (block == Blocks.NETHER_PORTAL) {
+				return NETHER_PORTAL;
+			} else if (block == Blocks.END_PORTAL || block == Blocks.END_PORTAL_FRAME || block == Blocks.END_GATEWAY) {
+				return END_PORTAL;
 			}
 
 			return HighlightTracker.isContainer(block) ? CHEST : null;

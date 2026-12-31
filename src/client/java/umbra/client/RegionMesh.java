@@ -24,7 +24,8 @@ import umbra.client.HighlightWorker.SectionData;
 record RegionMesh(int epoch, long region, @Nullable ByteBuffer[] quads, @Nullable ByteBuffer[] lines) {
 	/** Drawn in this order, both arrays are indexed by it. */
 	enum Layer {
-		CAVES(Feature.CAVES), SCULK(Feature.SCULK), CHESTS(Feature.CHESTS), BARRELS(Feature.BARRELS), SCULK_BLOCKS(Feature.SCULK_BLOCKS);
+		CAVES(Feature.CAVES), SCULK(Feature.SCULK), CHESTS(Feature.CHESTS), BARRELS(Feature.BARRELS), SCULK_BLOCKS(Feature.SCULK_BLOCKS),
+		SPAWNERS(Feature.SPAWNERS), PORTALS(Feature.PORTALS);
 
 		static final Layer[] VALUES = values();
 		final Feature feature;
@@ -254,7 +255,7 @@ record RegionMesh(int epoch, long region, @Nullable ByteBuffer[] quads, @Nullabl
 	}
 
 	/** Counter-clockwise seen from outside, so that back faces are culled. */
-	private static void addQuad(Vertices out, int axis, boolean positive, float a, float b0, float c0, float b1, float c1,
+	static void addQuad(Vertices out, int axis, boolean positive, float a, float b0, float c0, float b1, float c1,
 			float x, float y, float z, int color, int alpha) {
 		if (positive) {
 			out.add(axis, a, b0, c0, x, y, z, color, alpha);

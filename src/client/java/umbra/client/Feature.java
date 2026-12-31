@@ -14,6 +14,10 @@ public enum Feature {
 	SCULK("sculk", () -> Items.SCULK),
 	SCULK_BLOCKS("sculk_blocks", () -> Items.SCULK_SHRIEKER),
 	CAVES("caves", () -> Items.POINTED_DRIPSTONE),
+	WARDEN_BUBBLE("warden_bubble", () -> Items.SCULK_SENSOR),
+	SPAWN_ZONES("spawn_zones", () -> Items.TORCH),
+	SPAWNERS("spawners", () -> Items.SPAWNER),
+	PORTALS("portals", () -> Items.OBSIDIAN),
 	XRAY("xray", () -> Items.DIAMOND_ORE),
 	CHESTS("chests", () -> Items.CHEST),
 	BARRELS("barrels", () -> Items.BARREL),
@@ -48,6 +52,10 @@ public enum Feature {
 		this.icon = icon;
 	}
 
+	String id() {
+		return id;
+	}
+
 	boolean onByDefault() {
 		return this == NAMES || this == AUTO_OPEN || this == SHULKER_INFO;
 	}
@@ -68,6 +76,7 @@ public enum Feature {
 		set(!enabled());
 	}
 
+	/** What the player asks for: applied, saved and announced. */
 	public void set(boolean on) {
 		Minecraft client = Minecraft.getInstance();
 
@@ -75,21 +84,59 @@ public enum Feature {
 			return;
 		}
 
+		change(on);
+		Settings.save();
+		UmbraToast.show(client.getToastManager(), this);
+	}
+
+	/** Freecam is about one moment: it does not come back with the game. */
+	boolean isSaved() {
+		return this != FREECAM;
+	}
+
+	/** Without any effect until {@link #applyLoaded()}. */
+	void load(boolean on) {
 		if (on) {
 			ENABLED.add(this);
 		} else {
 			ENABLED.remove(this);
 		}
+	}
+
+	static void applyLoaded() {
+		if (XRAY.enabled()) {
+			XRay.setActive(true);
+		}
+
+		HighlightTracker.INSTANCE.onLayersChanged();
+		updateCulling();
+	}
+
+	static void resetAll() {
+		for (Feature feature : values()) {
+			feature.change(feature.onByDefault());
+		}
+	}
+
+	void change(boolean on) {
+		if (on == enabled()) {
+			return;
+		}
+
+		load(on);
 
 		switch (this) {
 			case XRAY -> XRay.setActive(on);
 			case FREECAM -> Freecam.setActive(on);
-			case CAVES, SCULK, SCULK_BLOCKS, CHESTS, BARRELS -> HighlightTracker.INSTANCE.onLayersChanged();
+			case CAVES, SCULK, SCULK_BLOCKS, CHESTS, BARRELS, SPAWNERS, PORTALS -> HighlightTracker.INSTANCE.onLayersChanged();
 			default -> { }
 		}
 
-		// Seen from inside a block or through removed ones, the game would wrongly skip hidden chunks.
-		client.smartCull = !XRAY.enabled() && !FREECAM.enabled();
-		UmbraToast.show(client.getToastManager(), this);
+		updateCulling();
+	}
+
+	/** Seen from inside a block or through removed ones, the game would wrongly skip hidden chunks. */
+	private static void updateCulling() {
+		Minecraft.getInstance().smartCull = !XRAY.enabled() && !FREECAM.enabled();
 	}
 }
