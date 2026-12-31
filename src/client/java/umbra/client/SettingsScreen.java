@@ -22,16 +22,18 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 
 /** Second interface, which stays open: every option on one page, then one page for each thing that can be adjusted. */
 public final class SettingsScreen extends Screen {
 	private enum Tab {
-		OPTIONS, SEARCH, XRAY, MOBS, ITEMS, COLORS, DISTANCES;
+		OPTIONS, SEARCH, BLOCKS, BASES, XRAY, MOBS, ITEMS, COLORS, DISTANCES;
 
 		Component label() {
 			return Component.translatable("tab.umbra." + name().toLowerCase(Locale.ROOT));
@@ -40,11 +42,12 @@ public final class SettingsScreen extends Screen {
 
 	private static final int PADDING = 8;
 	private static final int TAB_WIDTH = 76;
-	private static final int TAB_HEIGHT = 20;
+	private static final int TAB_HEIGHT = 18;
 	private static final int TOOLBAR_HEIGHT = 22;
 	private static final int CELL_HEIGHT = 20;
 	private static final int GAP = 3;
 	private static final int SLIDER_HEIGHT = 32;
+	private static final int BASE_HEIGHT = 26;
 	private static final int KNOB_WIDTH = 6;
 
 	private static final int PANEL_COLOR = 0xE8101018;
@@ -92,6 +95,7 @@ public final class SettingsScreen extends Screen {
 	private boolean xrayChanged;
 	private List<Choice<EntityType<?>>> mobs = List.of();
 	private List<Choice<Item>> items = List.of();
+	private List<Choice<Block>> blocks = List.of();
 	private String filter = "";
 	private @Nullable EditBox hexBox;
 	private @Nullable Distance dragged;
@@ -125,6 +129,8 @@ public final class SettingsScreen extends Screen {
 		switch (tab) {
 			case OPTIONS -> initOptions();
 			case SEARCH -> initSearch(toolbar);
+			case BLOCKS -> initBlocks(toolbar);
+			case BASES -> initBases(toolbar);
 			case XRAY -> initXRay(toolbar);
 			case MOBS -> initMobs(toolbar);
 			case ITEMS -> initItems(toolbar);
@@ -248,7 +254,7 @@ public final class SettingsScreen extends Screen {
 			mobs = all;
 		}
 
-		initChoices(toolbar, mobs, Filters.MOBS, null);
+		initChoices(toolbar, mobs, Filters.MOBS, null, Settings::save, "menu.umbra.filter.help", "menu.umbra.show_all");
 	}
 
 	private void initItems(int toolbar) {
@@ -259,10 +265,64 @@ public final class SettingsScreen extends Screen {
 			}).sorted(Comparator.comparing(Choice::searchText)).toList();
 		}
 
-		initChoices(toolbar, items, Filters.ITEMS, () -> Collections.addAll(Filters.ITEMS, Filters.VALUABLES));
+		initChoices(toolbar, items, Filters.ITEMS, () -> Collections.addAll(Filters.ITEMS, Filters.VALUABLES), Settings::save,
+				"menu.umbra.filter.help", "menu.umbra.show_all");
 	}
 
-	private <T> void initChoices(int toolbar, List<Choice<T>> choices, Set<T> chosen, @Nullable Runnable preset) {
+	private void initBlocks(int toolbar) {
+		if (blocks.isEmpty()) {
+			blocks = BuiltInRegistries.BLOCK.stream().filter(block -> block.asItem() instanceof BlockItem item && item.getBlock() == block)
+					.map(block -> new Choice<>(block, new ItemStack(block), block.getName(), ItemSearch.normalize(block.getName().getString())))
+					.sorted(Comparator.comparing(Choice::searchText)).toList();
+		}
+
+		initChoices(toolbar, blocks, Filters.BLOCKS, null, () -> {
+			Settings.save();
+			Filters.updateSearchedBlocks();
+			HighlightTracker.INSTANCE.onLayersChanged();
+		}, "menu.umbra.blocks.help", "menu.umbra.clear");
+	}
+
+	private void initBases(int toolbar) {
+		int buttonWidth = (innerWidth() - GAP) / 2;
+		buttons.add(new Cell(contentLeft(), toolbar, buttonWidth, CELL_HEIGHT - 2, Feature.BASE_FINDER.icon(), Feature.BASE_FINDER.label(),
+				Feature.BASE_FINDER::enabled, Feature.BASE_FINDER::toggle));
+		buttons.add(new Cell(contentLeft() + buttonWidth + GAP, toolbar, buttonWidth, CELL_HEIGHT - 2, null, Component.translatable("menu.umbra.forget"),
+				() -> false, BaseFinder::forget));
+	}
+
+	/** Latest first. */
+	private void drawBases(GuiGraphics graphics) {
+		List<BaseFinder.Base> bases = BaseFinder.bases();
+
+		if (bases.isEmpty()) {
+			drawHelp(graphics, "menu.umbra.bases.help");
+			return;
+		}
+
+		for (int i = 0; i < bases.size(); i++) {
+			BaseFinder.Base base = bases.get(bases.size() - 1 - i);
+			BlockPos center = BlockPos.containing(base.center());
+			int y = i * BASE_HEIGHT;
+			graphics.fill(0, y, innerWidth(), y + BASE_HEIGHT - 2, OFF_COLOR);
+			graphics.drawString(font, center.getX() + " " + center.getY() + " " + center.getZ(), 4, y + 3, 0xFFFFFFFF);
+			String where = base.dimension() == minecraft.level.dimension() ? Math.round(BaseFinder.distance(minecraft, base)) + " m" : base.dimension().identifier().getPath();
+			graphics.drawString(font, where, innerWidth() - font.width(where) - 4, y + 3, 0xFF55FF55);
+			graphics.drawString(font, font.plainSubstrByWidth(base.summary().getString(), innerWidth() - 8), 4, y + 14, 0xFFA8A8B0);
+		}
+	}
+
+	private void drawHelp(GuiGraphics graphics, String key) {
+		int y = 4;
+
+		for (var line : font.split(Component.translatable(key), innerWidth())) {
+			graphics.drawString(font, line, 1, y, 0xFFA8A8B0);
+			y += 11;
+		}
+	}
+
+	/** @param onChange must save */
+	private <T> void initChoices(int toolbar, List<Choice<T>> choices, Set<T> chosen, @Nullable Runnable preset, Runnable onChange, String helpKey, String clearKey) {
 		int buttonWidth = 62;
 		int boxWidth = innerWidth() - (preset == null ? 1 : 2) * (buttonWidth + GAP);
 		EditBox box = new EditBox(font, contentLeft(), toolbar, boxWidth, CELL_HEIGHT - 2, Component.translatable("tab.umbra.search"));
@@ -271,7 +331,7 @@ public final class SettingsScreen extends Screen {
 		box.setResponder(text -> {
 			filter = text;
 			scroll = 0;
-			listChoices(choices, chosen);
+			listChoices(choices, chosen, onChange, helpKey);
 		});
 		addRenderableWidget(box);
 		setInitialFocus(box);
@@ -280,25 +340,25 @@ public final class SettingsScreen extends Screen {
 			buttons.add(new Cell(contentLeft() + boxWidth + GAP, toolbar, buttonWidth, CELL_HEIGHT - 2, null,
 					Component.translatable("menu.umbra.valuables"), () -> false, () -> {
 						preset.run();
-						Settings.save();
-						listChoices(choices, chosen);
+						onChange.run();
+						listChoices(choices, chosen, onChange, helpKey);
 					}));
 		}
 
 		buttons.add(new Cell(contentLeft() + innerWidth() - buttonWidth, toolbar, buttonWidth, CELL_HEIGHT - 2, null,
-				Component.translatable("menu.umbra.show_all"), chosen::isEmpty, () -> {
+				Component.translatable(clearKey), chosen::isEmpty, () -> {
 					chosen.clear();
-					Settings.save();
-					listChoices(choices, chosen);
+					onChange.run();
+					listChoices(choices, chosen, onChange, helpKey);
 				}));
-		listChoices(choices, chosen);
+		listChoices(choices, chosen, onChange, helpKey);
 	}
 
 	/** What is already chosen comes first. The order does not change under the mouse while clicking. */
-	private <T> void listChoices(List<Choice<T>> choices, Set<T> chosen) {
+	private <T> void listChoices(List<Choice<T>> choices, Set<T> chosen, Runnable onChange, String helpKey) {
 		cells.clear();
 		headers.clear();
-		headers.add(new Header(0, Component.translatable("menu.umbra.filter.help")));
+		headers.add(new Header(0, Component.translatable(helpKey)));
 		String wanted = ItemSearch.normalize(filter.strip());
 		List<Choice<T>> shown = new ArrayList<>(choices.stream().filter(choice -> choice.searchText().contains(wanted)).toList());
 		shown.sort(Comparator.comparing(choice -> !chosen.contains(choice.value())));
@@ -308,7 +368,10 @@ public final class SettingsScreen extends Screen {
 		for (int i = 0; i < shown.size(); i++) {
 			Choice<T> choice = shown.get(i);
 			cells.add(new Cell(i % columns * (cellWidth + GAP), 13 + i / columns * (CELL_HEIGHT + GAP), cellWidth, CELL_HEIGHT, choice.icon(), choice.label(),
-					() -> chosen.contains(choice.value()), () -> Filters.toggle(chosen, choice.value())));
+					() -> chosen.contains(choice.value()), () -> {
+						Filters.toggle(chosen, choice.value());
+						onChange.run();
+					}));
 		}
 
 		listHeight = 13 + (shown.size() + columns - 1) / columns * (CELL_HEIGHT + GAP);
@@ -410,7 +473,11 @@ public final class SettingsScreen extends Screen {
 	}
 
 	private int maxScroll() {
-		int content = tab == Tab.SEARCH ? ItemSearch.found().size() * CELL_HEIGHT : listHeight;
+		int content = switch (tab) {
+			case SEARCH -> ItemSearch.found().size() * CELL_HEIGHT;
+			case BASES -> BaseFinder.bases().size() * BASE_HEIGHT;
+			default -> listHeight;
+		};
 		return Math.max(0, content - (listBottom() - listTop));
 	}
 
@@ -447,6 +514,8 @@ public final class SettingsScreen extends Screen {
 
 		if (tab == Tab.SEARCH) {
 			drawResults(graphics);
+		} else if (tab == Tab.BASES) {
+			drawBases(graphics);
 		} else if (tab == Tab.DISTANCES) {
 			drawSliders(graphics);
 		}
@@ -481,13 +550,7 @@ public final class SettingsScreen extends Screen {
 		if (results.isEmpty()) {
 			String key = ItemSearch.typed().strip().length() < 2 ? minecraft.hasSingleplayerServer() ? "menu.umbra.search.help" : "menu.umbra.search.help_server"
 					: "menu.umbra.search.nothing";
-			int y = 4;
-
-			for (var line : font.split(Component.translatable(key), innerWidth())) {
-				graphics.drawString(font, line, 1, y, 0xFFA8A8B0);
-				y += 11;
-			}
-
+			drawHelp(graphics, key);
 			return;
 		}
 

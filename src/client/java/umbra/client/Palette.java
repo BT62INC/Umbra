@@ -18,6 +18,8 @@ enum Palette {
 	SPAWNERS(0xFF2060, true),
 	NETHER_PORTALS(0xA020FF, true),
 	END_PORTALS(0x20E0C0, true),
+	CROPS(0x40FF60, true),
+	BLOCK_SEARCH(0xFF60FF, true),
 	MINECARTS(0xFFFFFF, false),
 	GROUND_ITEMS(0x2EE6A8, false),
 	PLAYERS(0xFF4040, false),
@@ -25,7 +27,10 @@ enum Palette {
 	FRIENDLY_MOBS(0xB6FF3D, false),
 	SPAWN_ALWAYS(0xFF3030, false),
 	SPAWN_NIGHT(0xFFE040, false),
-	SEARCH(0xFF50A0, false);
+	EXPLOSIONS(0xFF5020, false),
+	SEARCH(0xFF50A0, false),
+	BASES(0xFFD000, false),
+	TRAIL(0x40C0FF, false);
 
 	private final int defaultRgb;
 	/** Part of the meshes built from chunks, which must then be made again. */

@@ -12,7 +12,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.ContainerEntity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
@@ -27,7 +30,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Storage or villager under the crosshair. */
+/** Storage, villager, horse or player under the crosshair. */
 sealed interface LookTarget {
 	Component name();
 
@@ -39,6 +42,8 @@ sealed interface LookTarget {
 	record StorageEntity(ResourceKey<Level> dimension, UUID id, Component name) implements LookTarget { }
 
 	record Villager(ResourceKey<Level> dimension, UUID id, AbstractVillager entity, Component name) implements LookTarget { }
+
+	record Creature(ResourceKey<Level> dimension, UUID id, LivingEntity entity, Component name) implements LookTarget { }
 
 	/** Looks from the camera, so it also works in freecam. */
 	static @Nullable LookTarget find(Minecraft client) {
@@ -63,6 +68,12 @@ sealed interface LookTarget {
 
 		if (entity instanceof AbstractVillager villager) {
 			return Feature.VILLAGER_INFO.enabled() ? new Villager(dimension, entity.getUUID(), villager, entity.getName()) : null;
+		}
+
+		if (entity instanceof AbstractHorse horse && Feature.HORSE_INFO.enabled()) {
+			return new Creature(dimension, entity.getUUID(), horse, entity.getName());
+		} else if (entity instanceof Player player && Feature.GEAR_INFO.enabled()) {
+			return new Creature(dimension, entity.getUUID(), player, entity.getName());
 		}
 
 		return entity instanceof ContainerEntity && Feature.CONTAINER_INFO.enabled()

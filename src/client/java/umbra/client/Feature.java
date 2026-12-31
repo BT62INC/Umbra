@@ -18,6 +18,10 @@ public enum Feature {
 	SPAWN_ZONES("spawn_zones", () -> Items.TORCH),
 	SPAWNERS("spawners", () -> Items.SPAWNER),
 	PORTALS("portals", () -> Items.OBSIDIAN),
+	CROPS("crops", () -> Items.CARROT),
+	/** On by default: nothing is shown until blocks are chosen in the panel. */
+	BLOCK_SEARCH("block_search", () -> Items.AMETHYST_CLUSTER),
+	BASE_FINDER("base_finder", () -> Items.ELYTRA),
 	XRAY("xray", () -> Items.DIAMOND_ORE),
 	CHESTS("chests", () -> Items.CHEST),
 	BARRELS("barrels", () -> Items.BARREL),
@@ -28,21 +32,32 @@ public enum Feature {
 	FRIENDLY_MOBS("friendly_mobs", () -> Items.WHEAT),
 	/** On by default: switching it off hides tracker labels, and the names the game shows above players. */
 	NAMES("names", () -> Items.NAME_TAG),
+	/** Draws invisible players and mobs see-through. */
+	INVISIBLES("invisibles", () -> Items.GLASS),
+	EXPLOSIONS("explosions", () -> Items.TNT),
 	/** What is in the storage under the crosshair. */
 	CONTAINER_INFO("container_info", () -> Items.CHEST),
 	/** Content of shulker boxes in their tooltip, in any inventory. On by default. */
 	SHULKER_INFO("shulker_info", () -> Items.SHULKER_BOX),
+	/** Content of the ender chest in its tooltip. On by default. */
+	ENDER_CHEST_INFO("ender_chest_info", () -> Items.ENDER_CHEST),
 	/** On by default, but only acts while CONTAINER_INFO is on. */
 	AUTO_OPEN("auto_open", () -> Items.TRIPWIRE_HOOK),
 	VILLAGER_INFO("villager_info", () -> Items.EMERALD),
 	ENTITY_HEALTH("entity_health", () -> Items.GOLDEN_APPLE),
+	HORSE_INFO("horse_info", () -> Items.SADDLE),
+	GEAR_INFO("gear_info", () -> Items.DIAMOND_CHESTPLATE),
 	FREECAM("freecam", () -> Items.ENDER_EYE),
 	INVENTORY_MOVE("inventory_move", () -> Items.LEATHER_BOOTS),
 	FULLBRIGHT("fullbright", () -> Items.GLOWSTONE),
 	/** Hides the darkness effect of wardens and sculk shriekers. */
-	NO_DARKNESS("no_darkness", () -> Items.ECHO_SHARD);
+	NO_DARKNESS("no_darkness", () -> Items.ECHO_SHARD),
+	/** No fog, blindness, flames or pumpkin. Leaves darkness to NO_DARKNESS and light to FULLBRIGHT. */
+	CLEAR_VIEW("clear_view", () -> Items.CARVED_PUMPKIN),
+	TRAIL("trail", () -> Items.STRING);
 
-	private static final EnumSet<Feature> ENABLED = EnumSet.of(NAMES, AUTO_OPEN, SHULKER_INFO);
+	private static final EnumSet<Feature> DEFAULTS = EnumSet.of(NAMES, AUTO_OPEN, SHULKER_INFO, ENDER_CHEST_INFO, BLOCK_SEARCH);
+	private static final EnumSet<Feature> ENABLED = EnumSet.copyOf(DEFAULTS);
 
 	private final String id;
 	private final Supplier<ItemLike> icon;
@@ -56,8 +71,8 @@ public enum Feature {
 		return id;
 	}
 
-	boolean onByDefault() {
-		return this == NAMES || this == AUTO_OPEN || this == SHULKER_INFO;
+	public boolean onByDefault() {
+		return DEFAULTS.contains(this);
 	}
 
 	public Component label() {
@@ -128,7 +143,7 @@ public enum Feature {
 		switch (this) {
 			case XRAY -> XRay.setActive(on);
 			case FREECAM -> Freecam.setActive(on);
-			case CAVES, SCULK, SCULK_BLOCKS, CHESTS, BARRELS, SPAWNERS, PORTALS -> HighlightTracker.INSTANCE.onLayersChanged();
+			case CAVES, SCULK, SCULK_BLOCKS, CHESTS, BARRELS, SPAWNERS, PORTALS, CROPS, BLOCK_SEARCH -> HighlightTracker.INSTANCE.onLayersChanged();
 			default -> { }
 		}
 

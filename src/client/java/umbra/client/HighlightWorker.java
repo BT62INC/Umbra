@@ -1,6 +1,7 @@
 package umbra.client;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -27,6 +28,9 @@ final class HighlightWorker {
 	/** Changes are gathered for this long before meshes are rebuilt, unless there is nothing else to do. */
 	private static final long REBUILD_INTERVAL_NANOS = TimeUnit.MILLISECONDS.toNanos(400);
 
+	/** Out of the 4096 blocks of a section. */
+	private static final int MAX_SEARCHED = 1024;
+
 	record SectionCopy(int sectionY, LevelChunkSection blocks) {
 	}
 
@@ -35,9 +39,10 @@ final class HighlightWorker {
 	 *
 	 * @param sculk sculk cells, or null when there are none
 	 * @param caves cave air cells, or null when there are none
+	 * @param searched blocks chosen by the player, or null when there are none
 	 * @param boxes single blocks to show, as {@code index | BlockKind << 12}
 	 */
-	record SectionData(long @Nullable [] sculk, long @Nullable [] caves, int[] boxes) {
+	record SectionData(long @Nullable [] sculk, long @Nullable [] caves, long @Nullable [] searched, int[] boxes) {
 	}
 
 	/** Blocks shown one by one. */
@@ -49,7 +54,8 @@ final class HighlightWorker {
 		BARREL(Palette.BARRELS, 1.0F, RegionMesh.Layer.BARRELS),
 		SPAWNER(Palette.SPAWNERS, 1.0F, RegionMesh.Layer.SPAWNERS),
 		NETHER_PORTAL(Palette.NETHER_PORTALS, 1.0F, RegionMesh.Layer.PORTALS),
-		END_PORTAL(Palette.END_PORTALS, 0.8F, RegionMesh.Layer.PORTALS);
+		END_PORTAL(Palette.END_PORTALS, 0.8F, RegionMesh.Layer.PORTALS),
+		CROP(Palette.CROPS, 0.9F, RegionMesh.Layer.CROPS);
 
 		static final BlockKind[] VALUES = values();
 		final Palette color;
@@ -227,6 +233,9 @@ final class HighlightWorker {
 	private static @Nullable SectionData read(LevelChunkSection blocks, int sectionY, int @Nullable [] ceiling) {
 		long[] sculk = null;
 		long[] caves = null;
+		long[] searched = null;
+		int searchedCount = 0;
+		Set<Block> wanted = Filters.searchedBlocks();
 		IntArrayList boxes = new IntArrayList();
 		int baseY = SectionPos.sectionToBlockCoord(sectionY);
 
@@ -249,11 +258,26 @@ final class HighlightWorker {
 
 			BlockKind kind = BlockKind.of(state.getBlock());
 
+			if (wanted.contains(state.getBlock())) {
+				searched = searched == null ? new long[64] : searched;
+				searched[index >> 6] |= 1L << index;
+				searchedCount++;
+			}
+
+			if (kind == null && Crops.isRipe(state)) {
+				kind = BlockKind.CROP;
+			}
+
 			if (kind != null) {
 				boxes.add(index | kind.ordinal() << 12);
 			}
 		}
 
-		return sculk == null && caves == null && boxes.isEmpty() ? null : new SectionData(sculk, caves, boxes.toIntArray());
+		// The rock itself, such as stone: showing it would only fill the screen.
+		if (searchedCount > MAX_SEARCHED) {
+			searched = null;
+		}
+
+		return sculk == null && caves == null && searched == null && boxes.isEmpty() ? null : new SectionData(sculk, caves, searched, boxes.toIntArray());
 	}
 }

@@ -63,12 +63,16 @@ public final class UmbraClient implements ClientModInitializer {
 			ItemSearch.tick(client);
 			SpawnZones.tick(client);
 			WardenAlert.tick(client);
+			EnderChestMemory.tick(client);
+			BaseFinder.tick(client);
+			Trail.tick(client);
 			tracker.tick(client.level);
 		});
 		WorldRenderEvents.END_MAIN.register(HighlightRenderer::render);
 		HudElementRegistry.addFirst(id("tracker_labels"), EntityHighlights::renderLabels);
 		HudElementRegistry.addLast(id("look_info"), Inspector::render);
 		HudElementRegistry.addLast(id("warden_alert"), WardenAlert::render);
+		HudElementRegistry.addLast(id("explosions"), Explosions::render);
 		SeenMenus.register();
 		AutoOpen.register();
 		// Without this the game crashes on tooltips it does not know.

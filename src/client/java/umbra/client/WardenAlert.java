@@ -24,7 +24,6 @@ import net.minecraft.world.phys.Vec3;
 final class WardenAlert {
 	/** Warden.VibrationUser.getListenerRadius(). */
 	private static final int HEARING_RADIUS = 16;
-	private static final int CIRCLE_POINTS = 64;
 	private static final int BAR_WIDTH = 80;
 	private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
 
@@ -88,20 +87,9 @@ final class WardenAlert {
 				EntityHighlights.addBox(entity, partialTick, camera, quads, lines, color);
 				Vec3 center = entity.getPosition(partialTick).add(0, entity.getBbHeight() / 2, 0).subtract(camera);
 
-				for (int axis = 0; axis < 3; axis++) {
-					for (int i = 0; i < CIRCLE_POINTS; i++) {
-						addCirclePoint(lines, axis, i, center, color);
-						addCirclePoint(lines, axis, i + 1, center, color);
-					}
-				}
+				EntityHighlights.addSphere(lines, center, HEARING_RADIUS, color);
 			}
 		}
-	}
-
-	private static void addCirclePoint(RegionMesh.Vertices lines, int axis, int index, Vec3 center, int color) {
-		double angle = 2 * Math.PI * index / CIRCLE_POINTS;
-		lines.add(axis, 0, (float) Math.cos(angle) * HEARING_RADIUS, (float) Math.sin(angle) * HEARING_RADIUS,
-				(float) center.x, (float) center.y, (float) center.z, color, 0xC0);
 	}
 
 	static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {

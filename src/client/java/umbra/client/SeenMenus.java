@@ -146,6 +146,7 @@ final class SeenMenus {
 			case LookTarget.EnderChest chest -> ENDER_CHEST;
 			case LookTarget.StorageEntity entity -> entity.id();
 			case LookTarget.Villager villager -> villager.id();
+			case LookTarget.Creature creature -> creature.id();
 		});
 	}
 }

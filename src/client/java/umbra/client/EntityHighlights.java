@@ -26,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 final class EntityHighlights {
 	/** Tells a tracked entity shown in black from one that is not tracked. */
 	private static final int OPAQUE = 0xFF000000;
+	private static final int CIRCLE_POINTS = 64;
 	private static final int SIGHT_CHECK_TICKS = 4;
 
 	private static final IntSet IN_SIGHT = new IntOpenHashSet();
@@ -92,6 +93,21 @@ final class EntityHighlights {
 		return box;
 	}
 
+	/** Three circles, around a center relative to the camera. */
+	static void addSphere(RegionMesh.Vertices lines, Vec3 center, int radius, int color) {
+		for (int axis = 0; axis < 3; axis++) {
+			for (int i = 0; i < CIRCLE_POINTS; i++) {
+				addCirclePoint(lines, axis, i, center, radius, color);
+				addCirclePoint(lines, axis, i + 1, center, radius, color);
+			}
+		}
+	}
+
+	private static void addCirclePoint(RegionMesh.Vertices lines, int axis, int index, Vec3 center, int radius, int color) {
+		double angle = 2 * Math.PI * index / CIRCLE_POINTS;
+		lines.add(axis, 0, (float) Math.cos(angle) * radius, (float) Math.sin(angle) * radius, (float) center.x, (float) center.y, (float) center.z, color, 0xC0);
+	}
+
 	/** Finds the living entities whose health is shown: close ones in plain sight. Checked now and then because it casts rays. */
 	static void tick(Minecraft client) {
 		if (client.level == null || client.player == null || !Feature.ENTITY_HEALTH.enabled()) {
@@ -117,7 +133,7 @@ final class EntityHighlights {
 
 	private static boolean hasHealthLabel(Minecraft client, Entity entity) {
 		return entity instanceof LivingEntity && !(entity instanceof ArmorStand) && entity.isAlive()
-				&& entity != client.player && !entity.isSpectator() && !entity.isInvisible();
+				&& entity != client.player && !entity.isSpectator() && (!entity.isInvisible() || Feature.INVISIBLES.enabled());
 	}
 
 	/** Names of tracked entities and ground items, and health. */
@@ -126,6 +142,7 @@ final class EntityHighlights {
 
 		if (client.level != null && client.player != null) {
 			ItemSearch.renderLabels(client, graphics);
+			BaseFinder.renderLabels(client, graphics);
 		}
 
 		boolean names = isTracking() && Feature.NAMES.enabled();

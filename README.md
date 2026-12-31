@@ -15,14 +15,14 @@ Clique au centre (ou clic droit) pour revenir. Relâche H pour fermer ; si tu vi
 
 Sous le menu rond, deux boutons :
 
-- **Panneau complet** : ouvre la deuxième interface, qui reste ouverte sans tenir la touche (Échap pour fermer). Sept onglets, décrits plus bas : options, recherche, blocs X-Ray, mobs suivis, items au sol, couleurs et distances.
-- **Tout réinitialiser** : remet tout comme à l'installation : options, blocs X-Ray, filtres, couleurs et distances. Il faut cliquer deux fois.
+- **Panneau complet** : ouvre la deuxième interface, qui reste ouverte sans tenir la touche (Échap pour fermer). Neuf onglets, décrits plus bas : options, recherche, blocs, bases, blocs X-Ray, mobs suivis, items au sol, couleurs et distances.
+- **Tout réinitialiser** : remet tout comme à l'installation : options, blocs cherchés, blocs X-Ray, filtres, couleurs et distances. Il faut cliquer deux fois.
 
 Tes choix sont gardés d'une partie à l'autre, dans `config/umbra.json` (sauf Freecam et la recherche en cours).
 
 ## Toutes les options, et où elles sont
 
-Les couleurs et les distances indiquées sont celles de base, tout se règle dans le Panneau complet. Au départ, tout est éteint sauf « Pseudos », « Shulkers » et « Ouverture auto » (qui ne sert que si « Coffres & co » est activé).
+Les couleurs et les distances indiquées sont celles de base, tout se règle dans le Panneau complet. Au départ, tout est éteint sauf « Pseudos », « Shulkers », « Ender chest », « Blocs cherchés » (qui ne montre rien tant que tu n'as pas choisi de blocs) et « Ouverture auto » (qui ne sert que si « Coffres & co » est activé).
 
 ### H > Grottes
 
@@ -40,6 +40,9 @@ Les couleurs et les distances indiquées sont celles de base, tout se règle dan
 | **Zones de spawn** | le sol où les mobs hostiles peuvent apparaître, à 16 blocs autour de toi : rouge = à toute heure, jaune = la nuit seulement. Certains mobs et biomes ont leurs propres règles (slimes, champignons…) |
 | **Spawners** | spawners et trial spawners en rouge, à travers les blocs |
 | **Portails** | portails du Nether en violet, portails de l'End en turquoise, à travers les blocs |
+| **Cultures mûres** | ce qui est prêt à récolter, en vert : blé, carottes, patates, betteraves, verrues du Nether, cacao, baies sucrées, plantes carnivores, melons et citrouilles |
+| **Blocs cherchés** | allume ou éteint les blocs choisis dans Panneau complet > Blocs |
+| **Base finder** | cherche les bases souterraines pendant que tu voyages (voir plus bas) |
 
 ### H > Butin
 
@@ -59,16 +62,26 @@ Les couleurs et les distances indiquées sont celles de base, tout se règle dan
 | **Mobs hostiles** | pareil, en orange |
 | **Mobs amicaux** | pareil, en vert (les neutres comme les loups aussi) |
 | **Pseudos** | activé de base ; désactivé, cache les noms du tracker et les pseudos affichés par le jeu |
+| **Invisibles** | les joueurs et mobs invisibles apparaissent en transparence (pas les porte-armures) |
+| **Explosions** | TNT allumée et creepers qui gonflent : compte à rebours, zone de dégâts, et alerte sous le viseur si tu es dedans |
 
-### H > Infos
+### H > Stockage
 
 | Option | Effet |
 | --- | --- |
 | **Coffres & co** | vise un coffre, une shulker box, un tonneau, un entonnoir, un four, un ender chest, un minecart de stockage… (jusqu'à 24 blocs) : son contenu s'affiche à côté du viseur |
 | **Ouverture auto** | pour « Coffres & co » en multi, activé de base : le mod ouvre et referme tout seul ce que tu vises à portée de main, sans afficher l'écran |
 | **Shulkers** | activé de base : dans l'inventaire, un coffre, etc., passe la souris sur une shulker box et ses items s'affichent en grille. Indépendant de « Coffres & co » |
+| **Ender chest** | activé de base : passe la souris sur un ender chest dans un inventaire pour voir ce qu'il contient. En multi, il faut l'avoir ouvert une fois depuis ta connexion |
+
+### H > Infos
+
+| Option | Effet |
+| --- | --- |
 | **Villageois** | vise un villageois : métier, niveau, échanges avec les prix, enchantement des livres et stock restant. Marche aussi avec le marchand ambulant |
 | **Vie** | vie des mobs et joueurs au-dessus de leur tête, du vert au rouge, à moins de 24 blocs et en vue (ou suivis par le Tracker) |
+| **Chevaux** | vise un cheval, un âne, une mule… : vitesse, hauteur de saut et vie, du rouge (mauvais) au vert (excellent) |
+| **Équipement** | vise un joueur : armure, objets en main et leurs enchantements |
 
 En solo, « Coffres & co » et « Villageois » marchent de loin et sont toujours à jour. **En multi, le serveur n'envoie le contenu d'un coffre que si on l'ouvre** :
 
@@ -85,6 +98,16 @@ En solo, « Coffres & co » et « Villageois » marchent de loin et sont toujour
 | **Inventory Move** | marcher, sauter et sprinter avec l'inventaire, un coffre, etc. ouvert (sauf en écrivant dans une case de texte) |
 | **Fullbright** | tout est éclairé au maximum, même dans le noir |
 | **No Darkness** | enlève l'obscurité donnée par le Warden et les Sculk Shriekers (brouillard et écran qui s'assombrit). L'effet reste affiché dans l'inventaire |
+| **Vue claire** | enlève le brouillard (air, eau, lave, neige poudreuse), la cécité, et les flammes, l'eau, la citrouille et le givre sur l'écran. Ne touche pas à l'obscurité du Warden (« No Darkness ») ni à la lumière (« Fullbright ») |
+| **Fil d'Ariane** | une ligne montre le chemin parcouru depuis que l'option est allumée. Effacée si tu l'éteins ou changes de dimension |
+
+### Base finder
+
+Allume-le et voyage, par exemple en élytres : quand il trouve une base souterraine, tu as un son, un message, un cadre jaune avec une ligne jusqu'au ciel, et elle s'ajoute à la liste dans Panneau complet > Bases (avec les coordonnées, jusqu'à ta déconnexion).
+
+- Il regarde les coffres, tonneaux, shulkers, ender chests, tables d'enchantement, balises, fours, entonnoirs, lits, alambics, distributeurs, panneaux, villageois… à au moins 4 blocs sous la surface, et compte les points par zone. Quelques coffres seuls ne suffisent pas.
+- Il ne voit que les chunks envoyés par le serveur : si tu voles trop vite, ou si le serveur cache les blocs souterrains (anti-xray), il peut rater des bases. Les villageois ne sont connus que de près.
+- Il peut se tromper sur des structures naturelles (igloo avec cave, cité de l'End, grandes maisons de village…). Une base sans coffres ni machines est invisible pour lui.
 
 ### H > Panneau complet
 
@@ -92,6 +115,8 @@ En solo, « Coffres & co » et « Villageois » marchent de loin et sont toujour
 | --- | --- |
 | **Options** | toutes les options ci-dessus sur une seule page |
 | **Recherche** | tape un nom d'item ou un enchantement (« diamant », « raccommodage ») : les coffres qui en contiennent s'allument avec la quantité, même s'il est dans une shulker rangée dedans, et les villageois qui le vendent s'allument avec leur prix. « Effacer » pour arrêter |
+| **Blocs** | tape un nom (« améthyste », « ruche », « TNT ») et clique sur les blocs voulus : ils s'allument à travers les murs. Un bloc trop courant (pierre…) n'est pas montré là où il remplit plus d'un quart de la zone |
+| **Bases** | les bases trouvées par le Base finder, avec coordonnées et distance |
 | **Blocs X-Ray** | choisis chaque minerai, coffres, tonneaux, spawners… Boutons « Tout » et « Rien » |
 | **Mobs suivis** | choisis les mobs suivis par le Tracker, par exemple seulement les creepers. Rien de choisi = tous |
 | **Items au sol** | choisis les items montrés par « Items au sol ». « Précieux » ajoute d'un coup diamant, netherite, élytres, totems… Rien de choisi = tous |

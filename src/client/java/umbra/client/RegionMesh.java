@@ -25,7 +25,7 @@ record RegionMesh(int epoch, long region, @Nullable ByteBuffer[] quads, @Nullabl
 	/** Drawn in this order, both arrays are indexed by it. */
 	enum Layer {
 		CAVES(Feature.CAVES), SCULK(Feature.SCULK), CHESTS(Feature.CHESTS), BARRELS(Feature.BARRELS), SCULK_BLOCKS(Feature.SCULK_BLOCKS),
-		SPAWNERS(Feature.SPAWNERS), PORTALS(Feature.PORTALS);
+		SPAWNERS(Feature.SPAWNERS), PORTALS(Feature.PORTALS), CROPS(Feature.CROPS), BLOCK_SEARCH(Feature.BLOCK_SEARCH);
 
 		static final Layer[] VALUES = values();
 		final Feature feature;
@@ -96,10 +96,18 @@ record RegionMesh(int epoch, long region, @Nullable ByteBuffer[] quads, @Nullabl
 					SectionData data = sections.get(SectionPos.asLong(sx, sy, sz));
 
 					if (cells.load(sections, sx, sy, sz, SectionData::sculk)) {
-						addEdges(lines[Layer.SCULK.ordinal()], cells, x, y, z);
+						addEdges(lines[Layer.SCULK.ordinal()], cells, x, y, z, Palette.SCULK.rgb());
 
 						if (data != null && data.sculk() != null) {
 							addFaces(quads[Layer.SCULK.ordinal()], cells, x, y, z, Palette.SCULK.rgb(), SCULK_FILL_ALPHA, false);
+						}
+					}
+
+					if (cells.load(sections, sx, sy, sz, SectionData::searched)) {
+						addEdges(lines[Layer.BLOCK_SEARCH.ordinal()], cells, x, y, z, Palette.BLOCK_SEARCH.rgb());
+
+						if (data != null && data.searched() != null) {
+							addFaces(quads[Layer.BLOCK_SEARCH.ordinal()], cells, x, y, z, Palette.BLOCK_SEARCH.rgb(), BLOCK_FILL_ALPHA, false);
 						}
 					}
 
@@ -269,7 +277,7 @@ record RegionMesh(int epoch, long region, @Nullable ByteBuffer[] quads, @Nullabl
 	}
 
 	/** Draws outward edges only (one filled cell out of the four around the edge, or two diagonal ones). */
-	private static void addEdges(Vertices out, Padded cells, int x, int y, int z) {
+	private static void addEdges(Vertices out, Padded cells, int x, int y, int z, int color) {
 		for (int axis = 0; axis < 3; axis++) {
 			for (int c = 0; c < 16; c++) {
 				for (int b = 0; b < 16; b++) {
@@ -281,8 +289,8 @@ record RegionMesh(int epoch, long region, @Nullable ByteBuffer[] quads, @Nullabl
 						if (edge && start < 0) {
 							start = a;
 						} else if (!edge && start >= 0) {
-							out.add(axis, start, b, c, x, y, z, Palette.SCULK.rgb(), LINE_ALPHA);
-							out.add(axis, a, b, c, x, y, z, Palette.SCULK.rgb(), LINE_ALPHA);
+							out.add(axis, start, b, c, x, y, z, color, LINE_ALPHA);
+							out.add(axis, a, b, c, x, y, z, color, LINE_ALPHA);
 							start = -1;
 						}
 					}

@@ -63,6 +63,7 @@ final class Settings {
 					// Unknown ids, of a mod that was removed for instance, are ignored.
 					readIds(root, "tracked_mobs", id -> BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(id)).ifPresent(Filters.MOBS::add));
 					readIds(root, "ground_items", id -> BuiltInRegistries.ITEM.getOptional(Identifier.tryParse(id)).ifPresent(Filters.ITEMS::add));
+					readIds(root, "searched_blocks", id -> BuiltInRegistries.BLOCK.getOptional(Identifier.tryParse(id)).ifPresent(Filters.BLOCKS::add));
 				}
 
 				if (root != null && root.has("colors")) {
@@ -91,6 +92,7 @@ final class Settings {
 			}
 		}
 
+		Filters.updateSearchedBlocks();
 		Feature.applyLoaded();
 	}
 
@@ -134,6 +136,7 @@ final class Settings {
 		root.add("xray_hidden", array(XRay.HIDDEN_GROUPS.stream()));
 		root.add("tracked_mobs", array(Filters.MOBS.stream().map(type -> BuiltInRegistries.ENTITY_TYPE.getKey(type).toString())));
 		root.add("ground_items", array(Filters.ITEMS.stream().map(item -> BuiltInRegistries.ITEM.getKey(item).toString())));
+		root.add("searched_blocks", array(Filters.BLOCKS.stream().map(block -> BuiltInRegistries.BLOCK.getKey(block).toString())));
 		root.add("colors", colors);
 		root.add("distances", distances);
 
@@ -153,6 +156,8 @@ final class Settings {
 		XRay.HIDDEN_GROUPS.clear();
 		Filters.MOBS.clear();
 		Filters.ITEMS.clear();
+		Filters.BLOCKS.clear();
+		Filters.updateSearchedBlocks();
 
 		for (Palette color : Palette.values()) {
 			color.load(color.defaultRgb());
@@ -163,6 +168,8 @@ final class Settings {
 		}
 
 		Feature.resetAll();
+		// The option for searched blocks may have been on all along.
+		HighlightTracker.INSTANCE.onLayersChanged();
 		XRay.refresh();
 		ItemSearch.setQuery("");
 		save();

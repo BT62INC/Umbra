@@ -33,7 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import umbra.client.mixin.AbstractVillagerAccessor;
 
-/** Panel next to the crosshair with the content of the storage, or the trades of the villager, being looked at. */
+/** Panel next to the crosshair with the content of the storage, the trades of the villager, or the horse or player being looked at. */
 final class Inspector {
 	private static final int REFRESH_TICKS = 10;
 	private static final int PADDING = 5;
@@ -41,23 +41,29 @@ final class Inspector {
 	private static final int TRADE_ARROW_X = 40;
 	private static final int TRADE_RESULT_X = 52;
 	private static final int TRADE_TEXT_X = 74;
+	private static final int LINE_TEXT_X = 21;
+	private static final int LINE_MAX_WIDTH = 180;
 	private static final int TEXT_COLOR = 0xFFFFFFFF;
 	private static final int NOTE_COLOR = 0xFFA0A0A0;
 
 	/** What is known about a target. {@code note} is a translation key, shown under the title. */
-	record Content(List<ItemStack> items, List<MerchantOffer> trades, @Nullable String note) {
+	record Content(List<ItemStack> items, List<MerchantOffer> trades, List<CreatureInfo.Line> lines, @Nullable String note) {
 		static Content items(List<ItemStack> items, boolean remembered) {
 			boolean empty = items.stream().allMatch(ItemStack::isEmpty);
-			return new Content(empty ? List.of() : items, List.of(), empty ? remembered ? "info.umbra.empty_seen" : "info.umbra.empty"
+			return new Content(empty ? List.of() : items, List.of(), List.of(), empty ? remembered ? "info.umbra.empty_seen" : "info.umbra.empty"
 					: remembered ? "info.umbra.seen" : null);
 		}
 
 		static Content trades(List<MerchantOffer> trades, boolean remembered) {
-			return new Content(List.of(), trades.stream().map(MerchantOffer::copy).toList(), remembered ? "info.umbra.seen" : null);
+			return new Content(List.of(), trades.stream().map(MerchantOffer::copy).toList(), List.of(), remembered ? "info.umbra.seen" : null);
 		}
 
 		static Content unknown(String note) {
-			return new Content(List.of(), List.of(), note);
+			return new Content(List.of(), List.of(), List.of(), note);
+		}
+
+		static Content lines(List<CreatureInfo.Line> lines) {
+			return new Content(List.of(), List.of(), lines, lines.isEmpty() ? "info.umbra.no_gear" : null);
 		}
 	}
 
@@ -72,7 +78,8 @@ final class Inspector {
 
 	static void tick(Minecraft client) {
 		boolean active = client.level != null && client.player != null && client.screen == null
-				&& (Feature.CONTAINER_INFO.enabled() || Feature.VILLAGER_INFO.enabled());
+				&& (Feature.CONTAINER_INFO.enabled() || Feature.VILLAGER_INFO.enabled()
+						|| Feature.HORSE_INFO.enabled() || Feature.GEAR_INFO.enabled());
 		LookTarget found = active ? LookTarget.find(client) : null;
 
 		if (found == null || !found.equals(target)) {
@@ -84,7 +91,7 @@ final class Inspector {
 		}
 
 		// In singleplayer the content is read from the world, there is nothing to open.
-		if (target != null && !(target instanceof LookTarget.Villager) && !opened && client.getSingleplayerServer() == null) {
+		if (target != null && !(target instanceof LookTarget.Villager || target instanceof LookTarget.Creature) && !opened && client.getSingleplayerServer() == null) {
 			opened = AutoOpen.open(client, target, lookedTicks++);
 		}
 
@@ -99,6 +106,11 @@ final class Inspector {
 	}
 
 	private static void refresh(Minecraft client, LookTarget wanted) {
+		if (wanted instanceof LookTarget.Creature creature) {
+			content = Content.lines(CreatureInfo.read(creature.entity()));
+			return;
+		}
+
 		if (wanted instanceof LookTarget.Villager villager && !canTrade(villager.entity())) {
 			content = Content.unknown("info.umbra.no_trades");
 			return;
@@ -148,6 +160,9 @@ final class Inspector {
 
 	private static @Nullable Content fromServer(IntegratedServer server, @Nullable ServerPlayer player, LookTarget wanted) {
 		switch (wanted) {
+			case LookTarget.Creature creature -> {
+				return null;
+			}
 			case LookTarget.EnderChest chest -> {
 				return player == null ? null : read(player.getEnderChestInventory(), false);
 			}
@@ -229,6 +244,14 @@ final class Inspector {
 			}
 		}
 
+		if (!known.lines().isEmpty()) {
+			bodyHeight = known.lines().size() * ItemGrid.SLOT;
+
+			for (CreatureInfo.Line line : known.lines()) {
+				bodyWidth = Math.max(bodyWidth, LINE_TEXT_X + Math.min(LINE_MAX_WIDTH, font.width(line.text())));
+			}
+		}
+
 		int headerHeight = TITLE_HEIGHT + (note == null ? 0 : TITLE_HEIGHT);
 		int width = Math.max(bodyWidth, Math.max(font.width(title), note == null ? 0 : font.width(note))) + 2 * PADDING;
 		int height = headerHeight + bodyHeight + 2 * PADDING - (bodyHeight == 0 ? 3 : 0);
@@ -253,6 +276,12 @@ final class Inspector {
 
 		for (MerchantOffer trade : known.trades()) {
 			renderTrade(graphics, font, trade, x, y);
+			y += ItemGrid.SLOT;
+		}
+
+		for (CreatureInfo.Line line : known.lines()) {
+			renderStack(graphics, font, line.icon(), x, y);
+			graphics.drawString(font, font.plainSubstrByWidth(line.text(), LINE_MAX_WIDTH), x + LINE_TEXT_X, y + 4, line.color());
 			y += ItemGrid.SLOT;
 		}
 	}

@@ -2,6 +2,7 @@ package umbra.client;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 
@@ -55,6 +56,8 @@ public final class HighlightTracker {
 	private boolean caves;
 	private boolean spawners;
 	private boolean portals;
+	private boolean crops;
+	private boolean blockSearch;
 	private int ticks;
 	private long maxTickNanos;
 
@@ -74,7 +77,8 @@ public final class HighlightTracker {
 	/** Is this block shown by one of the enabled highlights, caves aside? */
 	private boolean isRelevant(BlockState state) {
 		return sculk && isZoneBlock(state) || chests && state.getBlock() instanceof AbstractChestBlock || barrels && state.getBlock() == Blocks.BARREL
-				|| (spawners || portals) && isSpawnerOrPortal(state.getBlock());
+				|| (spawners || portals) && isSpawnerOrPortal(state.getBlock()) || crops && Crops.isRipe(state)
+				|| blockSearch && Filters.searchedBlocks().contains(state.getBlock());
 	}
 
 	private boolean isSpawnerOrPortal(Block block) {
@@ -83,7 +87,11 @@ public final class HighlightTracker {
 	}
 
 	private boolean active() {
-		return sculk || chests || barrels || caves || spawners || portals;
+		return sculk || chests || barrels || caves || spawners || portals || crops || blockSearch;
+	}
+
+	Collection<LevelChunk> loadedChunks() {
+		return chunks.values();
 	}
 
 	/** Everything is read again; what is already on screen stays until its replacement is ready. */
@@ -94,6 +102,8 @@ public final class HighlightTracker {
 		caves = Feature.CAVES.enabled();
 		spawners = Feature.SPAWNERS.enabled();
 		portals = Feature.PORTALS.enabled();
+		crops = Feature.CROPS.enabled();
+		blockSearch = Feature.BLOCK_SEARCH.enabled() && !Filters.searchedBlocks().isEmpty();
 
 		if (!active()) {
 			clearScan();
@@ -162,8 +172,8 @@ public final class HighlightTracker {
 	}
 
 	public void onBlockChanged(ClientLevel world, BlockPos pos, BlockState oldState, BlockState newState) {
-		if (active() && world == level && oldState.getBlock() != newState.getBlock() && (isRelevant(oldState) || isRelevant(newState)
-				|| caves && oldState.isAir() != newState.isAir())) {
+		if (active() && world == level && (oldState.getBlock() != newState.getBlock() && (isRelevant(oldState) || isRelevant(newState)
+				|| caves && oldState.isAir() != newState.isAir()) || crops && Crops.isRipe(oldState) != Crops.isRipe(newState))) {
 			changedSections.add(SectionPos.asLong(pos));
 		}
 	}

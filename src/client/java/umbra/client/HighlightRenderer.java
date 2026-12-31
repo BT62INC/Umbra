@@ -181,6 +181,9 @@ public final class HighlightRenderer {
 		EntityHighlights.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
 		WardenAlert.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
 		ItemSearch.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
+		Explosions.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
+		BaseFinder.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
+		Trail.build(camera, entityLines);
 		GpuMesh entityQuadMesh = GpuMesh.upload(entityQuads.finish());
 		GpuMesh entityLineMesh = GpuMesh.upload(entityLines.finish());
 

@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.component.TooltipDisplay;
 
@@ -48,6 +49,11 @@ public final class ItemGrid {
 
 	/** Content of a shulker box (or any storage item) for its tooltip, or null to leave the tooltip alone. */
 	public static @Nullable TooltipComponent tooltip(ItemStack stack) {
+		if (Feature.ENDER_CHEST_INFO.enabled() && stack.is(Items.ENDER_CHEST)) {
+			List<ItemStack> known = EnderChestMemory.items();
+			return known == null ? null : padded(known);
+		}
+
 		if (!Feature.SHULKER_INFO.enabled()) {
 			return null;
 		}
@@ -59,7 +65,12 @@ public final class ItemGrid {
 			return null;
 		}
 
-		List<ItemStack> items = new ArrayList<>(contents.stream().toList());
+		return padded(contents.stream().toList());
+	}
+
+	/** Completed with empty slots, as many as in a shulker box at least. */
+	private static Tooltip padded(List<ItemStack> content) {
+		List<ItemStack> items = new ArrayList<>(content);
 
 		while (items.size() < SHULKER_SLOTS || items.size() % 9 != 0) {
 			items.add(ItemStack.EMPTY);

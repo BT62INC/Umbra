@@ -4,11 +4,13 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 
-/** Mobs followed by the tracker and items shown on the ground. As long as nothing is chosen, everything is shown. */
+/** Mobs followed by the tracker, items shown on the ground and blocks searched. For the first two, as long as nothing is chosen, everything is shown. */
 final class Filters {
 	static final Set<EntityType<?>> MOBS = Collections.newSetFromMap(new IdentityHashMap<>());
 	static final Set<Item> ITEMS = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -23,7 +25,28 @@ final class Filters {
 			Items.BEACON, Items.TRIDENT, Items.MACE, Items.HEAVY_CORE, Items.SHULKER_BOX, Items.SHULKER_SHELL, Items.DRAGON_EGG,
 			Items.EXPERIENCE_BOTTLE, Items.ENDER_PEARL};
 
+	/** Unlike the others, nothing chosen means that nothing is shown. Only for the render thread, see {@link #searchedBlocks()}. */
+	static final Set<Block> BLOCKS = Collections.newSetFromMap(new IdentityHashMap<>());
+	private static volatile Set<Block> searchedBlocks = Set.of();
+
 	private Filters() {
+	}
+
+	/** Chosen blocks and their variants with the same item (torches on a wall...). Never modified, for the worker thread. */
+	static Set<Block> searchedBlocks() {
+		return searchedBlocks;
+	}
+
+	static void updateSearchedBlocks() {
+		Set<Block> blocks = Collections.newSetFromMap(new IdentityHashMap<>());
+
+		if (!BLOCKS.isEmpty()) {
+			Set<Item> items = Collections.newSetFromMap(new IdentityHashMap<>());
+			BLOCKS.forEach(block -> items.add(block.asItem()));
+			BuiltInRegistries.BLOCK.stream().filter(block -> items.contains(block.asItem())).forEach(blocks::add);
+		}
+
+		searchedBlocks = blocks;
 	}
 
 	static boolean shows(EntityType<?> type) {
@@ -39,7 +62,5 @@ final class Filters {
 		if (!chosen.remove(value)) {
 			chosen.add(value);
 		}
-
-		Settings.save();
 	}
 }
