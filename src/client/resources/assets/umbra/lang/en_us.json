@@ -240,5 +240,18 @@
 	"toast.umbra.no_favorites": "No favorites",
 	"toast.umbra.no_favorites.help": "Right-click an option",
 	"feature.umbra.auto_vault": "Auto vault (in test)",
-	"feature.umbra.auto_vault.info": "In test: hold an ominous key and look at a vault. It clicks by itself when the Heavy Core is shown."
+	"feature.umbra.auto_vault.info": "In test: hold an ominous key and look at a vault. It clicks by itself when the Heavy Core is shown.",
+	"key.umbra.auto_farm": "Auto endermen (on/off)",
+	"feature.umbra.auto_farm": "Auto endermen",
+	"feature.umbra.auto_farm.info": "Hits the endermen you aim at, eats, sells pearls with /sell and throws heads away.",
+	"toast.umbra.farm.stopped": "Auto endermen off",
+	"toast.umbra.farm.low_food": "Food is running low",
+	"toast.umbra.farm.food_left": "%s left",
+	"toast.umbra.farm.moved": "You moved",
+	"toast.umbra.farm.health": "Health too low",
+	"toast.umbra.farm.far": "Too far from your spot",
+	"toast.umbra.farm.full": "Inventory full",
+	"toast.umbra.farm.sell": "Selling failed",
+	"toast.umbra.farm.sword": "No sword, or worn out",
+	"toast.umbra.farm.food": "Nothing left to eat"
 }

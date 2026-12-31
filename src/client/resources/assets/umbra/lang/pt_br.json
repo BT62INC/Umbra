@@ -240,5 +240,18 @@
 	"toast.umbra.no_favorites": "Sem favoritos",
 	"toast.umbra.no_favorites.help": "Clique direito: opção",
 	"feature.umbra.auto_vault": "Vault auto (teste)",
-	"feature.umbra.auto_vault.info": "Em teste: com uma ominous key na mão, olhe para um vault. Clica sozinho quando o Heavy Core aparece."
+	"feature.umbra.auto_vault.info": "Em teste: com uma ominous key na mão, olhe para um vault. Clica sozinho quando o Heavy Core aparece.",
+	"key.umbra.auto_farm": "Auto endermen (liga/desliga)",
+	"feature.umbra.auto_farm": "Auto endermen",
+	"feature.umbra.auto_farm.info": "Bate nos endermen na mira, come, vende as pérolas com /sell e joga as cabeças fora.",
+	"toast.umbra.farm.stopped": "Auto endermen parou",
+	"toast.umbra.farm.low_food": "Pouca comida",
+	"toast.umbra.farm.food_left": "Restam %s",
+	"toast.umbra.farm.moved": "Você se moveu",
+	"toast.umbra.farm.health": "Vida muito baixa",
+	"toast.umbra.farm.far": "Longe do seu lugar",
+	"toast.umbra.farm.full": "Inventário cheio",
+	"toast.umbra.farm.sell": "A venda falhou",
+	"toast.umbra.farm.sword": "Sem espada ou gasta",
+	"toast.umbra.farm.food": "Nada para comer"
 }

@@ -10,6 +10,7 @@ import net.minecraft.client.player.KeyboardInput;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec2;
 
+import umbra.client.AutoFarm;
 import umbra.client.Freecam;
 
 @Mixin(KeyboardInput.class)
@@ -20,6 +21,14 @@ public abstract class KeyboardInputMixin extends ClientInput {
 			Freecam.move(keyPresses);
 			keyPresses = Input.EMPTY;
 			moveVector = Vec2.ZERO;
+			return;
+		}
+
+		Input walk = AutoFarm.walkInput();
+
+		if (walk != null) {
+			keyPresses = walk;
+			moveVector = AutoFarm.moveVector(walk);
 		}
 	}
 }

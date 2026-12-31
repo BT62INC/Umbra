@@ -240,5 +240,18 @@
 	"toast.umbra.no_favorites": "Избранное пусто",
 	"toast.umbra.no_favorites.help": "Правый клик: опция",
 	"feature.umbra.auto_vault": "Авто-vault (тест)",
-	"feature.umbra.auto_vault.info": "Тест: держите ominous key и смотрите на vault. Клик сам, когда показан Heavy Core."
+	"feature.umbra.auto_vault.info": "Тест: держите ominous key и смотрите на vault. Клик сам, когда показан Heavy Core.",
+	"key.umbra.auto_farm": "Авто-эндермены (вкл/выкл)",
+	"feature.umbra.auto_farm": "Авто-эндермены",
+	"feature.umbra.auto_farm.info": "Бьёт эндерменов в прицеле, ест, продаёт жемчуг через /sell и выбрасывает головы.",
+	"toast.umbra.farm.stopped": "Авто-эндермены: стоп",
+	"toast.umbra.farm.low_food": "Мало еды",
+	"toast.umbra.farm.food_left": "Осталось: %s",
+	"toast.umbra.farm.moved": "Вы сдвинулись",
+	"toast.umbra.farm.health": "Мало здоровья",
+	"toast.umbra.farm.far": "Слишком далеко",
+	"toast.umbra.farm.full": "Инвентарь полон",
+	"toast.umbra.farm.sell": "Продажа не удалась",
+	"toast.umbra.farm.sword": "Нет меча или изношен",
+	"toast.umbra.farm.food": "Нечего есть"
 }

@@ -64,7 +64,9 @@ public enum Feature {
 	NO_DARKNESS("no_darkness", () -> Items.ECHO_SHARD),
 	/** No fog, blindness, flames or pumpkin. Leaves darkness to NO_DARKNESS and light to FULLBRIGHT. */
 	CLEAR_VIEW("clear_view", () -> Items.CARVED_PUMPKIN),
-	TRAIL("trail", () -> Items.STRING);
+	TRAIL("trail", () -> Items.STRING),
+	/** See {@link AutoFarm}. */
+	AUTO_FARM("auto_farm", () -> Items.ENDER_PEARL);
 
 	private static final EnumSet<Feature> DEFAULTS = EnumSet.of(NAMES, AUTO_OPEN, SHULKER_INFO, ENDER_CHEST_INFO, BLOCK_SEARCH);
 	private static final EnumSet<Feature> ENABLED = EnumSet.copyOf(DEFAULTS);
@@ -130,9 +132,9 @@ public enum Feature {
 		UmbraToast.show(client.getToastManager(), this);
 	}
 
-	/** Freecam is about one moment: it does not come back with the game. */
+	/** About one moment: these do not come back with the game. */
 	boolean isSaved() {
-		return this != FREECAM;
+		return this != FREECAM && this != AUTO_FARM;
 	}
 
 	/** Without any effect until {@link #applyLoaded()}. */
