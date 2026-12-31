@@ -66,6 +66,7 @@ public final class UmbraClient implements ClientModInitializer {
 			Freecam.tick(client);
 			SeenMenus.tick(client);
 			AutoOpen.tick(client);
+			AutoVault.tick(client);
 			Inspector.tick(client);
 			EntityHighlights.tick(client);
 			ItemSearch.tick(client);

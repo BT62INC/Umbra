@@ -13,7 +13,7 @@ public enum Category {
 	CAVES("caves", () -> Items.POINTED_DRIPSTONE, Feature.CAVES, Feature.SCULK, Feature.SCULK_BLOCKS, Feature.WARDEN_BUBBLE),
 	WORLD("world", () -> Items.GRASS_BLOCK, Feature.SPAWN_ZONES, Feature.SPAWNERS, Feature.PORTALS, Feature.CROPS, Feature.BLOCK_SEARCH,
 			Feature.BASE_FINDER, Feature.BEACONS),
-	LOOT("loot", () -> Items.CHEST, Feature.XRAY, Feature.CHESTS, Feature.BARRELS, Feature.MINECARTS, Feature.GROUND_ITEMS),
+	LOOT("loot", () -> Items.CHEST, Feature.XRAY, Feature.CHESTS, Feature.BARRELS, Feature.MINECARTS, Feature.GROUND_ITEMS, Feature.AUTO_VAULT),
 	TRACKER("tracker", () -> Items.PLAYER_HEAD, Feature.PLAYERS, Feature.HOSTILE_MOBS, Feature.FRIENDLY_MOBS, Feature.NAMES, Feature.INVISIBLES),
 	ALERTS("alerts", () -> Items.BELL, Feature.TARGETING, Feature.CREEPER_ALERT, Feature.EXPLOSIONS, Feature.PLAYER_ALERT),
 	STORAGE("storage", () -> Items.SHULKER_BOX, Feature.CONTAINER_INFO, Feature.AUTO_OPEN, Feature.SHULKER_INFO, Feature.ENDER_CHEST_INFO),

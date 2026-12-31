@@ -238,5 +238,7 @@
 	"menu.umbra.favorites.add": "Rechtsklick: zu Favoriten (%s/%s)",
 	"menu.umbra.favorites.remove": "Rechtsklick: aus Favoriten entfernen",
 	"toast.umbra.no_favorites": "Keine Favoriten",
-	"toast.umbra.no_favorites.help": "Rechtsklick: Option"
+	"toast.umbra.no_favorites.help": "Rechtsklick: Option",
+	"feature.umbra.auto_vault": "Auto-Vault (Test)",
+	"feature.umbra.auto_vault.info": "Im Test: Ominous Key in der Hand, Vault ansehen. Klickt von selbst, wenn der Heavy Core erscheint."
 }

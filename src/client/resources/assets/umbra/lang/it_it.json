@@ -238,5 +238,7 @@
 	"menu.umbra.favorites.add": "Clic destro: aggiungi ai preferiti (%s/%s)",
 	"menu.umbra.favorites.remove": "Clic destro: togli dai preferiti",
 	"toast.umbra.no_favorites": "Nessun preferito",
-	"toast.umbra.no_favorites.help": "Clic destro: opzione"
+	"toast.umbra.no_favorites.help": "Clic destro: opzione",
+	"feature.umbra.auto_vault": "Vault auto (test)",
+	"feature.umbra.auto_vault.info": "In prova: con una ominous key in mano, guarda un vault. Clicca da solo quando appare lo Heavy Core."
 }

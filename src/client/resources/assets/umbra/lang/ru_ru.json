@@ -238,5 +238,7 @@
 	"menu.umbra.favorites.add": "Правый клик: в избранное (%s/%s)",
 	"menu.umbra.favorites.remove": "Правый клик: убрать из избранного",
 	"toast.umbra.no_favorites": "Избранное пусто",
-	"toast.umbra.no_favorites.help": "Правый клик: опция"
+	"toast.umbra.no_favorites.help": "Правый клик: опция",
+	"feature.umbra.auto_vault": "Авто-vault (тест)",
+	"feature.umbra.auto_vault.info": "Тест: держите ominous key и смотрите на vault. Клик сам, когда показан Heavy Core."
 }

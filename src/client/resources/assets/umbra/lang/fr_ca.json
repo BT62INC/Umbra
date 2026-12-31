@@ -238,5 +238,7 @@
 	"menu.umbra.favorites.add": "Clic droit : ajouter aux favoris (%s/%s)",
 	"menu.umbra.favorites.remove": "Clic droit : enlever des favoris",
 	"toast.umbra.no_favorites": "Aucun favori",
-	"toast.umbra.no_favorites.help": "Clic droit : option"
+	"toast.umbra.no_favorites.help": "Clic droit : option",
+	"feature.umbra.auto_vault": "Vault auto (en test)",
+	"feature.umbra.auto_vault.info": "En test : ominous key en main, vise un vault. Le clic part tout seul quand le Heavy Core s'affiche."
 }

@@ -238,5 +238,7 @@
 	"menu.umbra.favorites.add": "Right-click: add to favorites (%s/%s)",
 	"menu.umbra.favorites.remove": "Right-click: remove from favorites",
 	"toast.umbra.no_favorites": "No favorites",
-	"toast.umbra.no_favorites.help": "Right-click an option"
+	"toast.umbra.no_favorites.help": "Right-click an option",
+	"feature.umbra.auto_vault": "Auto vault (in test)",
+	"feature.umbra.auto_vault.info": "In test: hold an ominous key and look at a vault. It clicks by itself when the Heavy Core is shown."
 }

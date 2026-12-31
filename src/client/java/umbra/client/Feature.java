@@ -30,6 +30,8 @@ public enum Feature {
 	BARRELS("barrels", () -> Items.BARREL),
 	MINECARTS("minecarts", () -> Items.CHEST_MINECART),
 	GROUND_ITEMS("ground_items", () -> Items.DIAMOND),
+	/** Experimental, see {@link AutoVault}. */
+	AUTO_VAULT("auto_vault", () -> Items.HEAVY_CORE),
 	PLAYERS("players", () -> Items.COMPASS),
 	HOSTILE_MOBS("hostile_mobs", () -> Items.ZOMBIE_HEAD),
 	FRIENDLY_MOBS("friendly_mobs", () -> Items.WHEAT),

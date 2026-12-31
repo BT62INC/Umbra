@@ -62,6 +62,7 @@ Les couleurs et les distances indiquées sont celles de base, tout se règle dan
 | **Tonneaux** | tonneaux en marron |
 | **Minecarts** | toutes les sortes, en blanc |
 | **Items au sol** | cadre turquoise à travers les blocs ; nom et quantité à moins de 32 blocs |
+| **Vault auto (en test)** | avec une ominous trial key en main, vise un vault : le clic part tout seul quand le Heavy Core s'affiche. D'après le code du jeu, le butin est tiré à part de l'item affiché : rien ne garantit que ça aide |
 
 ### H > Tracker
 
