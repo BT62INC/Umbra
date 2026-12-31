@@ -130,8 +130,9 @@ Tout est gardé après la déconnexion, séparément pour chaque monde et chaque
 
 | Onglet | Effet |
 | --- | --- |
-| **Options** | toutes les options ci-dessus sur une seule page |
+| **Options** | toutes les options ci-dessus sur une seule page, avec une barre pour en chercher une. Passe la souris sur une option pour savoir ce qu'elle fait (dans le menu rond aussi, l'explication est en haut) |
 | **Recherche** | tape un nom d'item ou un enchantement (« diamant », « raccommodage ») : les coffres qui en contiennent s'allument avec la quantité, même s'il est dans une shulker rangée dedans, et les villageois qui le vendent s'allument avec leur prix. « Effacer » pour arrêter |
+| **Recherche**, bouton « Joueurs » | tape « netherite », « totem », « mending »… (plusieurs avec des virgules) : les joueurs chargés autour de toi qui portent ou tiennent ça s'allument, avec la liste. Leur inventaire n'est jamais visible |
 | **Blocs** | tape un nom (« améthyste », « ruche », « TNT ») et clique sur les blocs voulus : ils s'allument à travers les murs. Un bloc trop courant (pierre…) n'est pas montré là où il remplit plus d'un quart de la zone |
 | **Bases** | les bases trouvées par le Base finder : à trier, sauvées, supprimées (voir plus haut) |
 | **Blocs X-Ray** | choisis chaque minerai, coffres, tonneaux, spawners… Boutons « Tout » et « Rien » |

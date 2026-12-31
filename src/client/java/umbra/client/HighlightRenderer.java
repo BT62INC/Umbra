@@ -181,6 +181,7 @@ public final class HighlightRenderer {
 		EntityHighlights.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
 		WardenAlert.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
 		ItemSearch.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
+		PlayerSearch.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
 		Explosions.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
 		BaseFinder.build(Minecraft.getInstance(), camera, entityQuads, entityLines);
 		Beacons.build(Minecraft.getInstance(), camera, entityQuads, entityLines);

@@ -193,6 +193,7 @@ final class Settings {
 		HighlightTracker.INSTANCE.onLayersChanged();
 		XRay.refresh();
 		ItemSearch.setQuery("");
+		PlayerSearch.setQuery("");
 		save();
 		Minecraft.getInstance().getToastManager().addToast(new UmbraToast(Settings.class, Component.literal("Umbra"), 0xFFFFFF55,
 				Component.translatable("toast.umbra.reset"), new ItemStack(Items.TNT), 2500));

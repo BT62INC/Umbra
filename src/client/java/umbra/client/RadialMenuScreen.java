@@ -226,7 +226,14 @@ public final class RadialMenuScreen extends Screen {
 			graphics.drawCenteredString(font, Component.translatable("menu.umbra.back"), centerX, centerY - 4, 0xFFFFFFFF);
 		}
 
-		graphics.drawCenteredString(font, Component.translatable("menu.umbra.hint"), centerX, Math.max(2, centerY - OUTER_RADIUS - 14), 0xFFD0D0D0);
+		// What the option under the mouse does, or how to use the menu.
+		Feature described = hovered >= 0 ? entries.get(hovered).feature() : null;
+		var hint = font.split(described != null ? described.description() : Component.translatable("menu.umbra.hint"), Math.min(width - 10, 320));
+		int hintY = Math.max(2, centerY - OUTER_RADIUS - 4 - 10 * hint.size());
+
+		for (int i = 0; i < hint.size(); i++) {
+			graphics.drawCenteredString(font, hint.get(i), centerX, hintY + i * 10, 0xFFD0D0D0);
+		}
 
 		if (page == null) {
 			for (Button button : Button.values()) {

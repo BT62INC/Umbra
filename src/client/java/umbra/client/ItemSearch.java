@@ -51,7 +51,7 @@ final class ItemSearch {
 	}
 
 	/** Items are compared by identity, the texts only matter for named items and enchanted books. */
-	private record Query(String text, Set<Item> items) {
+	record Query(String text, Set<Item> items) {
 		boolean matches(ItemStack stack) {
 			if (stack.isEmpty()) {
 				return false;
@@ -71,7 +71,10 @@ final class ItemSearch {
 
 		private boolean matches(ItemEnchantments enchantments) {
 			for (var enchantment : enchantments.entrySet()) {
-				if (normalize(Enchantment.getFullname(enchantment.getKey(), enchantment.getIntValue()).getString()).contains(text)) {
+				// The English name works in every language, as for items.
+				String id = enchantment.getKey().unwrapKey().map(key -> key.identifier().getPath().replace('_', ' ')).orElse("");
+
+				if (id.contains(text) || normalize(Enchantment.getFullname(enchantment.getKey(), enchantment.getIntValue()).getString()).contains(text)) {
 					return true;
 				}
 			}
@@ -100,14 +103,18 @@ final class ItemSearch {
 
 	static void setQuery(String text) {
 		typed = text;
-		String wanted = normalize(text.strip());
 		found = List.of();
 		refreshIn = 0;
+		query = parse(text);
+	}
+
+	/** Null when the text is too short. */
+	static @Nullable Query parse(String text) {
+		String wanted = normalize(text.strip());
 
 		// A single letter would match almost everything.
 		if (wanted.length() < 2) {
-			query = null;
-			return;
+			return null;
 		}
 
 		Set<Item> items = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -119,7 +126,7 @@ final class ItemSearch {
 			}
 		}
 
-		query = new Query(wanted, items);
+		return new Query(wanted, items);
 	}
 
 	/** Lower case, without accents. */
@@ -299,7 +306,7 @@ final class ItemSearch {
 		}
 	}
 
-	private static void addTracer(RegionMesh.Vertices lines, Vector3fc forward, float x, float y, float z, int color) {
+	static void addTracer(RegionMesh.Vertices lines, Vector3fc forward, float x, float y, float z, int color) {
 		lines.add(0, forward.x(), forward.y(), forward.z(), 0, 0, 0, color, 0x80);
 		lines.add(0, x, y, z, 0, 0, 0, color, 0x80);
 	}

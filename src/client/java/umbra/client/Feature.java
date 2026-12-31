@@ -85,6 +85,11 @@ public enum Feature {
 		return Component.translatable("feature.umbra." + id);
 	}
 
+	/** One sentence. */
+	Component description() {
+		return Component.translatable("feature.umbra." + id + ".info");
+	}
+
 	ItemStack icon() {
 		return new ItemStack(icon.get());
 	}

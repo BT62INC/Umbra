@@ -3,8 +3,10 @@ package umbra.client;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.BooleanSupplier;
@@ -85,10 +87,14 @@ public final class SettingsScreen extends Screen {
 
 	private static Tab tab = Tab.OPTIONS;
 	private static BaseStore.Status shownBases = BaseStore.Status.FOUND;
+	/** The search page looks at what players wear instead of storages and villagers. */
+	private static boolean searchPlayers;
 	private static Palette editedColor = Palette.CHESTS;
 
 	private final List<Cell> buttons = new ArrayList<>();
 	private final List<Cell> cells = new ArrayList<>();
+	/** On the first page, to explain the option under the mouse. */
+	private final Map<Cell, Feature> optionOfCell = new IdentityHashMap<>();
 	private final List<Header> headers = new ArrayList<>();
 	private int left;
 	private int top;
@@ -133,12 +139,12 @@ public final class SettingsScreen extends Screen {
 		}
 
 		int toolbar = top + PADDING;
-		listTop = tab == Tab.OPTIONS || tab == Tab.LANGUAGE ? toolbar : tab == Tab.COLORS || tab == Tab.BASES ? toolbar + 2 * TOOLBAR_HEIGHT : toolbar + TOOLBAR_HEIGHT;
+		listTop = tab == Tab.LANGUAGE ? toolbar : tab == Tab.COLORS || tab == Tab.BASES ? toolbar + 2 * TOOLBAR_HEIGHT : toolbar + TOOLBAR_HEIGHT;
 		hexBox = null;
 		dragged = null;
 
 		switch (tab) {
-			case OPTIONS -> initOptions();
+			case OPTIONS -> initOptions(toolbar);
 			case SEARCH -> initSearch(toolbar);
 			case BLOCKS -> initBlocks(toolbar);
 			case BASES -> initBases(toolbar);
@@ -162,20 +168,49 @@ public final class SettingsScreen extends Screen {
 		return right - contentLeft() - PADDING - 4;
 	}
 
-	private void initOptions() {
+	private void initOptions(int toolbar) {
+		// Not focused from the start: the key of the panel would no longer close it.
+		EditBox box = new EditBox(font, contentLeft(), toolbar, innerWidth(), CELL_HEIGHT - 2, Component.translatable("tab.umbra.search"));
+		box.setHint(Component.translatable("menu.umbra.options.hint"));
+		box.setValue(filter);
+		box.setResponder(text -> {
+			filter = text;
+			scroll = 0;
+			listOptions();
+		});
+		addRenderableWidget(box);
+		listOptions();
+	}
+
+	private static boolean matches(Feature feature, String wanted) {
+		return ItemSearch.normalize(feature.label().getString()).contains(wanted) || ItemSearch.normalize(feature.description().getString()).contains(wanted);
+	}
+
+	private void listOptions() {
+		cells.clear();
+		headers.clear();
+		optionOfCell.clear();
+		String wanted = ItemSearch.normalize(filter.strip());
 		int columns = 3;
 		int cellWidth = (innerWidth() - (columns - 1) * GAP) / columns;
 		int y = 0;
 
 		for (Category category : Category.values()) {
+			boolean wholeCategory = ItemSearch.normalize(category.label().getString()).contains(wanted);
+			List<Feature> features = category.features().stream().filter(feature -> wholeCategory || matches(feature, wanted)).toList();
+
+			if (features.isEmpty()) {
+				continue;
+			}
+
 			headers.add(new Header(y, category.label()));
 			y += 12;
-			List<Feature> features = category.features();
 
 			for (int i = 0; i < features.size(); i++) {
 				Feature feature = features.get(i);
 				cells.add(new Cell(i % columns * (cellWidth + GAP), y + i / columns * (CELL_HEIGHT + GAP), cellWidth, CELL_HEIGHT,
 						feature.icon(), feature.label(), feature::enabled, feature::toggle));
+				optionOfCell.put(cells.getLast(), feature);
 			}
 
 			y += (features.size() + columns - 1) / columns * (CELL_HEIGHT + GAP) + 4;
@@ -235,16 +270,27 @@ public final class SettingsScreen extends Screen {
 
 	private void initSearch(int toolbar) {
 		int clearWidth = 60;
-		EditBox box = new EditBox(font, contentLeft(), toolbar, innerWidth() - clearWidth - GAP, CELL_HEIGHT - 2, Component.translatable("tab.umbra.search"));
+		EditBox box = new EditBox(font, contentLeft(), toolbar, innerWidth() - 2 * (clearWidth + GAP), CELL_HEIGHT - 2, Component.translatable("tab.umbra.search"));
 		box.setMaxLength(60);
-		box.setHint(Component.translatable("menu.umbra.search.hint"));
-		box.setValue(ItemSearch.typed());
+		box.setHint(Component.translatable(searchPlayers ? "menu.umbra.search.players.hint" : "menu.umbra.search.hint"));
+		box.setValue(searchPlayers ? PlayerSearch.typed() : ItemSearch.typed());
 		box.setResponder(text -> {
 			scroll = 0;
-			ItemSearch.setQuery(text);
+
+			if (searchPlayers) {
+				PlayerSearch.setQuery(text);
+			} else {
+				ItemSearch.setQuery(text);
+			}
 		});
 		addRenderableWidget(box);
 		setInitialFocus(box);
+		buttons.add(new Cell(contentLeft() + innerWidth() - 2 * clearWidth - GAP, toolbar, clearWidth, CELL_HEIGHT - 2, null,
+				Component.translatable("feature.umbra.players"), () -> searchPlayers, () -> {
+					searchPlayers = !searchPlayers;
+					scroll = 0;
+					rebuildWidgets();
+				}));
 		buttons.add(new Cell(contentLeft() + innerWidth() - clearWidth, toolbar, clearWidth, CELL_HEIGHT - 2, null,
 				Component.translatable("menu.umbra.clear"), () -> false, () -> box.setValue("")));
 		listHeight = 0;
@@ -669,7 +715,7 @@ public final class SettingsScreen extends Screen {
 
 	private int maxScroll() {
 		int content = switch (tab) {
-			case SEARCH -> ItemSearch.found().size() * CELL_HEIGHT;
+			case SEARCH -> (searchPlayers ? PlayerSearch.found().size() : ItemSearch.found().size()) * CELL_HEIGHT;
 			default -> listHeight;
 		};
 		return Math.max(0, content - (listBottom() - listTop));
@@ -711,11 +757,18 @@ public final class SettingsScreen extends Screen {
 		for (Cell cell : cells) {
 			// The list of items is long: only draw what can be seen.
 			if (cell.y() + cell.height() > scroll && cell.y() < scroll + listBottom() - listTop) {
-				drawCell(graphics, cell, inList && cell.contains(mouseX - listLeft, mouseY - listTop + scroll));
+				boolean hovered = inList && cell.contains(mouseX - listLeft, mouseY - listTop + scroll);
+				drawCell(graphics, cell, hovered);
+
+				if (hovered && tab == Tab.OPTIONS && optionOfCell.containsKey(cell)) {
+					graphics.setTooltipForNextFrame(font, font.split(optionOfCell.get(cell).description(), 200), mouseX, mouseY);
+				}
 			}
 		}
 
-		if (tab == Tab.SEARCH) {
+		if (tab == Tab.SEARCH && searchPlayers) {
+			drawPlayers(graphics);
+		} else if (tab == Tab.SEARCH) {
 			drawResults(graphics);
 		} else if (tab == Tab.DISTANCES) {
 			drawSliders(graphics);
@@ -742,6 +795,25 @@ public final class SettingsScreen extends Screen {
 		} else {
 			graphics.renderItem(cell.icon(), cell.x() + 2, cell.y() + (cell.height() - 16) / 2);
 			graphics.drawString(font, font.plainSubstrByWidth(cell.label().getString(), cell.width() - 24), cell.x() + 21, textY, on ? 0xFFFFFFFF : 0xFFA8A8B0);
+		}
+	}
+
+	private void drawPlayers(GuiGraphics graphics) {
+		List<PlayerSearch.Found> results = PlayerSearch.found();
+
+		if (results.isEmpty()) {
+			drawHelp(graphics, PlayerSearch.isSearching() ? "menu.umbra.search.nothing" : "menu.umbra.search.players.help");
+			return;
+		}
+
+		for (int i = 0; i < results.size(); i++) {
+			PlayerSearch.Found result = results.get(i);
+			int y = i * CELL_HEIGHT;
+			graphics.fill(0, y, innerWidth(), y + CELL_HEIGHT - 2, OFF_COLOR);
+			graphics.renderItem(result.items().getFirst(), 2, y + 1);
+			graphics.drawString(font, font.plainSubstrByWidth(result.player().getGameProfile().name(), 96), 22, y + 5, 0xFFFFFFFF);
+			graphics.drawString(font, Math.round(result.player().distanceTo(minecraft.player)) + " m", 122, y + 5, 0xFF55FF55);
+			graphics.drawString(font, font.plainSubstrByWidth(result.text(), innerWidth() - 164), 160, y + 5, 0xFFA8A8B0);
 		}
 	}
 

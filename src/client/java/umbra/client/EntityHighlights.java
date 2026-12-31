@@ -148,6 +148,7 @@ final class EntityHighlights {
 
 		if (client.level != null && client.player != null) {
 			ItemSearch.renderLabels(client, graphics);
+			PlayerSearch.renderLabels(client, graphics, deltaTracker.getGameTimeDeltaPartialTick(false));
 			BaseFinder.renderLabels(client, graphics);
 		}
 
