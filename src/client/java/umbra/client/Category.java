@@ -11,9 +11,10 @@ import net.minecraft.world.level.ItemLike;
 /** Sub-menus of the radial menu. */
 public enum Category {
 	CAVES("caves", () -> Items.POINTED_DRIPSTONE, Feature.CAVES, Feature.SCULK, Feature.SCULK_BLOCKS),
-	LOOT("loot", () -> Items.CHEST, Feature.XRAY, Feature.CHESTS, Feature.BARRELS, Feature.MINECARTS),
+	LOOT("loot", () -> Items.CHEST, Feature.XRAY, Feature.CHESTS, Feature.BARRELS, Feature.MINECARTS, Feature.GROUND_ITEMS),
 	TRACKER("tracker", () -> Items.PLAYER_HEAD, Feature.PLAYERS, Feature.HOSTILE_MOBS, Feature.FRIENDLY_MOBS, Feature.NAMES),
-	MOVEMENT("movement", () -> Items.ENDER_EYE, Feature.FREECAM, Feature.INVENTORY_MOVE);
+	INFO("info", () -> Items.SPYGLASS, Feature.CONTAINER_INFO, Feature.VILLAGER_INFO, Feature.ENTITY_HEALTH),
+	MISC("misc", () -> Items.ENDER_EYE, Feature.FREECAM, Feature.INVENTORY_MOVE, Feature.FULLBRIGHT);
 
 	private final String id;
 	private final Supplier<ItemLike> icon;

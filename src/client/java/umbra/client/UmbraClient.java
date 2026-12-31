@@ -43,10 +43,15 @@ public final class UmbraClient implements ClientModInitializer {
 
 			UpdateChecker.tick(client);
 			Freecam.tick(client);
+			SeenMenus.tick(client);
+			Inspector.tick(client);
+			EntityHighlights.tick(client);
 			tracker.tick(client.level);
 		});
 		WorldRenderEvents.END_MAIN.register(HighlightRenderer::render);
 		HudElementRegistry.addFirst(id("tracker_labels"), EntityHighlights::renderLabels);
+		HudElementRegistry.addLast(id("look_info"), Inspector::render);
+		SeenMenus.register();
 		UpdateChecker.start();
 	}
 }

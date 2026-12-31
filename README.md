@@ -2,7 +2,7 @@
 
 # Umbra
 
-Mod Fabric côté client pour Minecraft 1.21.11 : un menu rond pour voir les grottes, le sculk, les coffres et les joueurs à travers les blocs, avec X-Ray et freecam. Rien à installer sur le serveur.
+Mod Fabric côté client pour Minecraft 1.21.11 : un menu rond pour voir les grottes, le sculk, les coffres et les joueurs à travers les blocs, le contenu des coffres et les échanges des villageois, avec X-Ray, freecam et fullbright. Rien à installer sur le serveur.
 
 | X-Ray | Grottes, sculk et coffres |
 | --- | --- |
@@ -12,25 +12,62 @@ Mod Fabric côté client pour Minecraft 1.21.11 : un menu rond pour voir les gro
 
 Maintiens **H** : un menu rond s'ouvre. Clique sur une catégorie pour l'ouvrir, puis sur une option pour l'activer ou la désactiver.
 Clique au centre (ou clic droit) pour revenir. Relâche H pour fermer ; si tu vises une option sans avoir cliqué, relâcher la choisit.
-La touche se change dans Options > Contrôles > Assignation des touches, catégorie « Umbra ».
 
-| Catégorie | Option | Effet |
-| --- | --- | --- |
-| Grottes | Toutes | toutes les grottes en vert, à 6 chunks autour de toi (pas dans le Nether) |
-| Grottes | Grottes sculk | zones de sculk en bleu clair |
-| Grottes | Hurleurs | Sculk Shriekers en orange, Sculk Catalysts en rose |
-| Butin | X-Ray | seuls les minerais, coffres, tonneaux et spawners restent visibles (avec ou sans Sodium 0.8) |
-| Butin | Coffres | coffres en jaune, ender chests en violet |
-| Butin | Tonneaux | tonneaux en marron |
-| Butin | Minecarts | toutes les sortes, en blanc |
-| Tracker | Joueurs | cadre rouge, trait, nom et distance |
-| Tracker | Mobs hostiles | pareil, en orange |
-| Tracker | Mobs amicaux | pareil, en vert (les neutres comme les loups aussi) |
-| Tracker | Pseudos | activé de base ; désactivé, cache les noms du tracker et les pseudos affichés par le jeu |
-| Mouvement | Freecam | la caméra se déplace seule (mêmes touches que le vol, sprint = plus vite), ton perso ne bouge pas |
-| Mouvement | Inventory Move | marcher, sauter et sprinter avec l'inventaire, un coffre, etc. ouvert (sauf en écrivant dans une case de texte) |
+## Toutes les options, et où elles sont
 
-Au lancement, Umbra demande à GitHub s'il existe une version plus récente et te prévient en jeu avec un lien. Rien n'est téléchargé tout seul.
+Tout est éteint au lancement, sauf « Pseudos ».
+
+### H > Grottes
+
+| Option | Effet |
+| --- | --- |
+| **Toutes** | toutes les grottes en vert, à 6 chunks autour de toi (pas dans le Nether) |
+| **Grottes sculk** | zones de sculk en bleu clair |
+| **Hurleurs** | Sculk Shriekers en orange, Sculk Catalysts en rose |
+
+### H > Butin
+
+| Option | Effet |
+| --- | --- |
+| **X-Ray** | seuls les minerais, coffres, tonneaux et spawners restent visibles (avec ou sans Sodium 0.8) |
+| **Coffres** | coffres en jaune, ender chests en violet |
+| **Tonneaux** | tonneaux en marron |
+| **Minecarts** | toutes les sortes, en blanc |
+| **Items au sol** | cadre turquoise à travers les blocs ; nom et quantité à moins de 32 blocs |
+
+### H > Tracker
+
+| Option | Effet |
+| --- | --- |
+| **Joueurs** | cadre rouge, trait, nom et distance |
+| **Mobs hostiles** | pareil, en orange |
+| **Mobs amicaux** | pareil, en vert (les neutres comme les loups aussi) |
+| **Pseudos** | activé de base ; désactivé, cache les noms du tracker et les pseudos affichés par le jeu |
+
+### H > Infos
+
+| Option | Effet |
+| --- | --- |
+| **Contenu** | vise un coffre, une shulker box, un tonneau, un entonnoir, un four, un ender chest, un minecart de stockage… (jusqu'à 24 blocs) : son contenu s'affiche à côté du viseur. Dans l'inventaire, passe la souris sur une shulker box pour voir ses items en grille |
+| **Villageois** | vise un villageois : métier, niveau, échanges avec les prix, enchantement des livres et stock restant. Marche aussi avec le marchand ambulant |
+| **Vie** | vie des mobs et joueurs au-dessus de leur tête, du vert au rouge, à moins de 24 blocs et en vue (ou suivis par le Tracker) |
+
+En solo, « Contenu » et « Villageois » sont toujours à jour. **En multi, le serveur n'envoie le contenu d'un coffre ou les échanges d'un villageois que quand tu l'ouvres** : ouvre-le une fois, et Umbra te remontre ce que tu y as vu jusqu'à ta déconnexion.
+
+### H > Divers
+
+| Option | Effet |
+| --- | --- |
+| **Freecam** | la caméra se déplace seule (mêmes touches que le vol, sprint = plus vite), ton perso ne bouge pas |
+| **Inventory Move** | marcher, sauter et sprinter avec l'inventaire, un coffre, etc. ouvert (sauf en écrivant dans une case de texte) |
+| **Fullbright** | tout est éclairé au maximum, même dans le noir |
+
+### Ailleurs
+
+| Quoi | Où |
+| --- | --- |
+| **Changer la touche H** | Options > Contrôles > Assignation des touches > Umbra |
+| **Mise à jour** | automatique : au lancement, Umbra demande à GitHub s'il existe une version plus récente et te prévient en jeu avec un lien. Rien n'est téléchargé tout seul |
 
 ## Installer
 
@@ -40,8 +77,9 @@ Au lancement, Umbra demande à GitHub s'il existe une version plus récente et t
 
 ## À savoir
 
-- Le mod ne montre que ce que le serveur a envoyé : chunks chargés, joueurs, mobs et minecarts assez proches.
-- « Grottes » = l'air situé au moins 5 blocs sous la surface : une grande cave de maison peut donc être surlignée.
+- Le mod ne montre que ce que le serveur a envoyé : chunks chargés, joueurs, mobs, items et minecarts assez proches.
+- La vie des joueurs peut être fausse : certains serveurs la cachent.
+- « Toutes » (les grottes) = l'air situé au moins 5 blocs sous la surface : une grande cave de maison peut donc être surlignée.
 - Ces fonctions sont considérées comme de la triche sur la plupart des serveurs multijoueurs.
 
 ## Compiler

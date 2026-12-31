@@ -18,13 +18,19 @@ public enum Feature {
 	CHESTS("chests", () -> Items.CHEST),
 	BARRELS("barrels", () -> Items.BARREL),
 	MINECARTS("minecarts", () -> Items.CHEST_MINECART),
+	GROUND_ITEMS("ground_items", () -> Items.DIAMOND),
 	PLAYERS("players", () -> Items.COMPASS),
 	HOSTILE_MOBS("hostile_mobs", () -> Items.ZOMBIE_HEAD),
 	FRIENDLY_MOBS("friendly_mobs", () -> Items.WHEAT),
 	/** On by default: switching it off hides tracker labels, and the names the game shows above players. */
 	NAMES("names", () -> Items.NAME_TAG),
+	/** What is in the storage under the crosshair, and in shulker boxes in the inventory. */
+	CONTAINER_INFO("container_info", () -> Items.SHULKER_BOX),
+	VILLAGER_INFO("villager_info", () -> Items.EMERALD),
+	ENTITY_HEALTH("entity_health", () -> Items.GOLDEN_APPLE),
 	FREECAM("freecam", () -> Items.ENDER_EYE),
-	INVENTORY_MOVE("inventory_move", () -> Items.LEATHER_BOOTS);
+	INVENTORY_MOVE("inventory_move", () -> Items.LEATHER_BOOTS),
+	FULLBRIGHT("fullbright", () -> Items.GLOWSTONE);
 
 	private static final EnumSet<Feature> ENABLED = EnumSet.of(NAMES);
 
@@ -68,8 +74,8 @@ public enum Feature {
 		switch (this) {
 			case XRAY -> XRay.setActive(on);
 			case FREECAM -> Freecam.setActive(on);
-			case PLAYERS, HOSTILE_MOBS, FRIENDLY_MOBS, NAMES, MINECARTS, INVENTORY_MOVE -> { }
-			default -> HighlightTracker.INSTANCE.onLayersChanged();
+			case CAVES, SCULK, SCULK_BLOCKS, CHESTS, BARRELS -> HighlightTracker.INSTANCE.onLayersChanged();
+			default -> { }
 		}
 
 		// Seen from inside a block or through removed ones, the game would wrongly skip hidden chunks.
