@@ -112,7 +112,10 @@ public final class AutoTrade {
 	private static final int READ_DELAY = 5;
 	/** The glass of a full trip. */
 	private static final int TRIP_GLASS = 2 * STACK * GLASS_PER_CRAFT;
+	/** The emeralds of a whole stack of blocks. */
+	private static final int STACK_OF_BLOCKS = STACK * BLOCK;
 	private static final int CHEST_DISTANCE = 5;
+	private static final int COLLECT_RADIUS = 5;
 	/** In ticks: when the effect is about to end, the stored glass is worth more than new glass. */
 	private static final int LAST_TRIPS = 600;
 	private static final Set<Item> GIFTS = Set.of(Items.PAPER, Items.MAP, Items.BOOK);
@@ -120,7 +123,7 @@ public final class AutoTrade {
 	private static final Logger LOGGER = LoggerFactory.getLogger("umbra");
 	private static final ArrayDeque<String> HISTORY = new ArrayDeque<>();
 
-	private enum Step { PLAN, HOME, SELL, BUY, CRAFT, STORE, GIFTS, GLASS, BREAK, PICK_UP, TAKE_EMPTY, DEPOSIT, PLACE }
+	private enum Step { PLAN, HOME, SELL, BUY, CRAFT, STORE, COLLECT, GIFTS, GLASS, BREAK, PICK_UP, TAKE_EMPTY, DEPOSIT, PLACE }
 
 	private enum Craft { CHOOSE, FILL, TAKE, WAIT }
 
@@ -180,11 +183,15 @@ public final class AutoTrade {
 	private static final Set<Item> OWN_ITEMS = new HashSet<>();
 	private static @Nullable BlockPos giftBox;
 	private static boolean giftBoxFull;
+	/** On the ground, but impossible to pick up. */
+	private static final Set<Integer> LOST_ITEMS = new HashSet<>();
 	private static @Nullable BlockPos glassChest;
 	/** In the glass chest, or -1 before the first visit. */
 	private static int storedGlass;
 	private static int glassRoom;
 	private static boolean takingGlass;
+	/** Starts with what is there. What a hero adds then waits for the end of the effect: filling and emptying all the time is slower. */
+	private static boolean usingStock;
 	/** Ticks left as a Hero of the Village. */
 	private static int heroTime;
 
@@ -300,8 +307,10 @@ public final class AutoTrade {
 		storedShulkers = 0;
 		heroTime = 0;
 		giftBoxFull = false;
+		LOST_ITEMS.clear();
 		storedGlass = -1;
 		glassRoom = 0;
+		usingStock = true;
 		OWN_ITEMS.clear();
 
 		for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
@@ -337,6 +346,7 @@ public final class AutoTrade {
 			case BUY -> buy(client, player);
 			case CRAFT -> craft(client, player);
 			case STORE -> store(client, player);
+			case COLLECT -> collect(client, player);
 			case GIFTS -> storeGifts(client, player);
 			case GLASS -> moveGlass(client, player);
 			case BREAK -> breakShulker(client, player);
@@ -355,16 +365,18 @@ public final class AutoTrade {
 
 		if (panePrice == 0 || count(player, Items.GLASS_PANE) >= panePrice) {
 			go(Step.SELL, 0);
-		} else if (boosted() && glassChest != null && (storedGlass < 0 || glassRoom > 0 && count(player, Items.GLASS) >= TRIP_GLASS + STACK)) {
+		} else if (glassChest != null && (storedGlass < 0 || glassRoom > 0 && count(player, Items.GLASS) >= TRIP_GLASS + STACK)) {
 			takingGlass = false;
 			go(Step.GLASS, 0);
-		} else if (count(player, Items.GLASS) >= GLASS_PER_CRAFT || needsEmeralds(player)) {
+		} else if (count(player, Items.GLASS) >= GLASS_PER_CRAFT || needsEmeralds(player) || tooManyEmeralds(player)) {
 			go(Step.CRAFT, 0);
 		} else if (blocks >= MIN_DEPOSIT && (!boosted() || amountToSpend(player, emeralds) < CAPITAL)) {
 			go(Step.STORE, 0);
-		} else if (giftBox != null && !giftBoxFull && slotsWith(player, AutoTrade::isGift) > 2) {
+		} else if (freeSlots(player) > 0 && findDropped(player) != null) {
+			go(Step.COLLECT, 0);
+		} else if (giftBox != null && !giftBoxFull && slotsWith(player, AutoTrade::isGift) > 0) {
 			go(Step.GIFTS, 0);
-		} else if (boosted() && glassChest != null && storedGlass >= STACK && (heroTime < LAST_TRIPS || emeralds < STACK)) {
+		} else if (glassChest != null && storedGlass >= STACK && (usingStock || heroTime < LAST_TRIPS || emeralds < STACK)) {
 			takingGlass = true;
 			go(Step.GLASS, 0);
 		} else if (emeralds < STACK) {
@@ -434,6 +446,14 @@ public final class AutoTrade {
 
 		if (lastCount < 0) {
 			updateGain((double) offer.getResult().getCount() / offer.getCostA().getCount());
+
+			// Only known now that it is worth it.
+			if (tooManyEmeralds(player)) {
+				player.closeContainer();
+				go(Step.PLAN, readDelay());
+				return;
+			}
+
 			emeraldsBefore = emeralds;
 			toSpend = amountToSpend(player, emeralds);
 
@@ -455,6 +475,11 @@ public final class AutoTrade {
 		if (emeraldsBefore - emeralds >= toSpend || emeralds < offer.getCostA().getCount()) {
 			player.closeContainer();
 			go(Step.PLAN, readDelay());
+		} else if (emeralds == lastCount && time > TIMEOUT / 2 && freeSlots(player) == 0 && count(player, Items.GLASS) >= GLASS_PER_CRAFT) {
+			// Gifts took the room: on with the glass that is there.
+			toSpend = emeraldsBefore - emeralds;
+			player.closeContainer();
+			go(Step.PLAN, readDelay());
 		} else {
 			trade(client, player, menu, index, emeralds);
 		}
@@ -466,12 +491,14 @@ public final class AutoTrade {
 		int emeraldSlots = 0;
 		int paneSlots = 0;
 		int blockSlots = 0;
+		int glassSlots = 0;
 
 		for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
 			free += stack.isEmpty() ? 1 : 0;
 			emeraldSlots += isPlain(stack, Items.EMERALD) ? 1 : 0;
 			paneSlots += isPlain(stack, Items.GLASS_PANE) ? 1 : 0;
 			blockSlots += isPlain(stack, Items.EMERALD_BLOCK) ? 1 : 0;
+			glassSlots += isPlain(stack, Items.GLASS) ? 1 : 0;
 		}
 
 		int glass = count(player, Items.GLASS);
@@ -497,7 +524,10 @@ public final class AutoTrade {
 				slotsLeft = 1 + Mth.positiveCeilDiv(blocks + left / BLOCK, STACK) - blockSlots;
 			}
 
-			if (needed <= free + emeraldSlots - slotsLeft) {
+			// The glass itself has to fit first, next to the emeralds that are left.
+			int newGlass = Mth.ceil((glass + amount * glassPerEmerald) / STACK) - glassSlots;
+
+			if (needed <= free + emeraldSlots - slotsLeft && newGlass <= free + amount / STACK) {
 				surplus = toBlocks;
 				return amount;
 			}
@@ -725,6 +755,17 @@ public final class AutoTrade {
 		int blocks = count(player, Items.EMERALD_BLOCK);
 		int glass = count(player, Items.GLASS);
 
+		if (tooManyEmeralds(player)) {
+			crafted = Items.EMERALD_BLOCK;
+			fillsLeft = STACK;
+
+			if (canCraft(client, player)) {
+				fill(client, player);
+			}
+
+			return;
+		}
+
 		if (glass < GLASS_PER_CRAFT) {
 			if (needsEmeralds(player)) {
 				// Starting with blocks: back to emeralds, just enough for a trip.
@@ -800,6 +841,11 @@ public final class AutoTrade {
 	private static boolean needsEmeralds(LocalPlayer player) {
 		int emeralds = count(player, Items.EMERALD);
 		return emeralds < STACK && emeralds + count(player, Items.EMERALD_BLOCK) * BLOCK >= STACK && count(player, Items.GLASS_PANE) < panePrice;
+	}
+
+	/** At one pane each, a sale fills the whole inventory. A stack of blocks at a time, and still enough for the next trip. */
+	private static boolean tooManyEmeralds(LocalPlayer player) {
+		return gain > 1 && count(player, Items.EMERALD) >= STACK_OF_BLOCKS + CAPITAL;
 	}
 
 	private static void next(Craft phase) {
@@ -923,6 +969,37 @@ public final class AutoTrade {
 		}
 	}
 
+	/** What the villagers threw too short. */
+	private static void collect(Minecraft client, LocalPlayer player) {
+		ItemEntity item = findDropped(player);
+
+		if (item == null) {
+			go(Step.HOME, 0);
+			return;
+		}
+
+		double x = item.getX();
+		double z = item.getZ();
+		Predicate<BlockPos> near = cell -> Math.max(Math.abs(cell.getX() + 0.5 - x), Math.abs(cell.getZ() + 0.5 - z)) < 1.05
+				&& item.getY() > cell.getY() - 0.4 && item.getY() < cell.getY() + 2;
+
+		// Not worth stopping everything.
+		if (time > TIMEOUT || walkTime > WALK_TIMEOUT / 2 || walkTries > 4 || path.isEmpty() && findPath(player, near).isEmpty()) {
+			LOST_ITEMS.add(item.getId());
+			go(Step.HOME, 0);
+			return;
+		}
+
+		walk(client, player, Math.max(Math.abs(player.getX() - x), Math.abs(player.getZ() - z)) < 1.25, near, "path");
+	}
+
+	private static @Nullable ItemEntity findDropped(LocalPlayer player) {
+		return level.getEntitiesOfClass(ItemEntity.class, AABB.ofSize(home, 2 * COLLECT_RADIUS, 4, 2 * COLLECT_RADIUS),
+				item -> item.tickCount > 20 && !LOST_ITEMS.contains(item.getId()) && (isPlain(item.getItem(), Items.EMERALD)
+						|| giftBox != null && !giftBoxFull && GIFTS.contains(item.getItem().getItem()) && isGift(item.getItem()))).stream()
+				.min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+	}
+
 	private static void storeGifts(Minecraft client, LocalPlayer player) {
 		if (!opened && (giftBox == null || !isShulker(giftBox))) {
 			giftBox = null;
@@ -975,12 +1052,6 @@ public final class AutoTrade {
 				storedGlass += slot.getItem().getCount();
 			} else if (!slot.hasItem()) {
 				glassRoom += STACK;
-			} else {
-				note("  something else in the glass chest: " + slot.getItem().getItem());
-				glassChest = null;
-				player.closeContainer();
-				go(Step.PLAN, clickDelay());
-				return;
 			}
 		}
 
@@ -1015,6 +1086,10 @@ public final class AutoTrade {
 		} else if (glass >= TRIP_GLASS + STACK) {
 			// Full, or the server refuses: no more glass for it.
 			glassRoom = 0;
+		}
+
+		if (storedGlass < STACK) {
+			usingStock = false;
 		}
 
 		player.closeContainer();
