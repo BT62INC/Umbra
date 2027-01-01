@@ -39,6 +39,7 @@ final class EntityHighlights {
 			return;
 		}
 
+		FarPlayers.build(client, camera, quads, lines);
 		float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 
 		if (!Feature.MINECARTS.enabled() && !Feature.GROUND_ITEMS.enabled() && !Feature.TARGETING.enabled() && !isTracking()) {
@@ -77,7 +78,8 @@ final class EntityHighlights {
 		}
 
 		if (entity instanceof Player player) {
-			return Feature.PLAYERS.enabled() && player != client.player && !player.isSpectator() ? OPAQUE | Palette.PLAYERS.rgb() : 0;
+			return Feature.PLAYERS.enabled() && player != client.player && !player.isSpectator()
+					&& Filters.showsPlayer(player.getGameProfile().name()) ? OPAQUE | Palette.PLAYERS.rgb() : 0;
 		} else if (entity instanceof Enemy) {
 			return Feature.HOSTILE_MOBS.enabled() && entity.isAlive() && Filters.shows(entity.getType()) ? mobColor(entity, Palette.HOSTILE_MOBS) : 0;
 		} else if (entity instanceof Mob) {
@@ -150,6 +152,7 @@ final class EntityHighlights {
 			ItemSearch.renderLabels(client, graphics);
 			PlayerSearch.renderLabels(client, graphics, deltaTracker.getGameTimeDeltaPartialTick(false));
 			BaseFinder.renderLabels(client, graphics);
+			FarPlayers.renderLabels(client, graphics);
 		}
 
 		boolean names = isTracking() && Feature.NAMES.enabled();

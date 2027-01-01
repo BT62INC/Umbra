@@ -33,6 +33,8 @@ public enum Feature {
 	/** Experimental, see {@link AutoVault}. */
 	AUTO_VAULT("auto_vault", () -> Items.HEAVY_CORE),
 	PLAYERS("players", () -> Items.COMPASS),
+	/** See {@link FarPlayers}. */
+	FAR_PLAYERS("far_players", () -> Items.RECOVERY_COMPASS),
 	HOSTILE_MOBS("hostile_mobs", () -> Items.ZOMBIE_HEAD),
 	FRIENDLY_MOBS("friendly_mobs", () -> Items.WHEAT),
 	/** On by default: switching it off hides tracker labels, and the names the game shows above players. */

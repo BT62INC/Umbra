@@ -294,5 +294,12 @@
 	"toast.umbra.trade.item": "Shulker on the floor!",
 	"toast.umbra.trade.path": "Path blocked",
 	"toast.umbra.trade.place": "Shulker not placed",
-	"distance.umbra.alchemy_budget": "Auto alchemy budget"
+	"distance.umbra.alchemy_budget": "Auto alchemy budget",
+	"feature.umbra.far_players": "Far players",
+	"feature.umbra.far_players.info": "Players too far for the tracker, from the game's locator bar.",
+	"tab.umbra.players": "Players",
+	"menu.umbra.players.only": "Only them",
+	"menu.umbra.players.except": "All but them",
+	"menu.umbra.players.help.only": "Green: tracked. Nothing chosen = everyone",
+	"menu.umbra.players.help.except": "Green: hidden. Nothing chosen = everyone"
 }

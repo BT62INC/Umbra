@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -52,8 +53,10 @@ final class PlayerAlert {
 			Integer last = LAST_SEEN.put(player.getUUID(), ticks);
 
 			if (last == null || ticks - last > FORGET_TICKS) {
-				client.getToastManager().addToast(new UmbraToast(player.getUUID(), Component.translatable("toast.umbra.player", Math.round(player.distanceTo(client.player))),
-						0xFFFF5555, Component.literal(name), new ItemStack(Items.PLAYER_HEAD), 5000));
+				Component text = Component.translatable("toast.umbra.player", Math.round(player.distanceTo(client.player)));
+				client.getToastManager().addToast(new UmbraToast(player.getUUID(), Component.literal(name), 0xFFFF5555, text, new ItemStack(Items.PLAYER_HEAD), 5000));
+				// Also in the middle of the screen: the corner is easy to miss.
+				client.player.displayClientMessage(Component.literal(name + " - ").append(text).withStyle(ChatFormatting.RED), true);
 				client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, 0.8F));
 			}
 		}

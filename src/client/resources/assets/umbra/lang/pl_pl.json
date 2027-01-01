@@ -294,5 +294,12 @@
 	"toast.umbra.trade.item": "Shulker na ziemi!",
 	"toast.umbra.trade.path": "Droga zablokowana",
 	"toast.umbra.trade.place": "Nie postawiono",
-	"distance.umbra.alchemy_budget": "Budżet Auto alchemii"
+	"distance.umbra.alchemy_budget": "Budżet Auto alchemii",
+	"feature.umbra.far_players": "Dalecy gracze",
+	"feature.umbra.far_players.info": "Gracze poza tropicielem, dzięki paskowi lokalizacji w grze.",
+	"tab.umbra.players": "Gracze",
+	"menu.umbra.players.only": "Tylko oni",
+	"menu.umbra.players.except": "Wszyscy oprócz",
+	"menu.umbra.players.help.only": "Zielone: śledzeni. Brak wyboru = wszyscy",
+	"menu.umbra.players.help.except": "Zielone: ukryci. Brak wyboru = wszyscy"
 }

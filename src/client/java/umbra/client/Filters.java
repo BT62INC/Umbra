@@ -30,6 +30,9 @@ final class Filters {
 	static final Set<Block> BLOCKS = Collections.newSetFromMap(new IdentityHashMap<>());
 	/** Names of players who are never announced. */
 	static final Set<String> FRIENDS = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+	/** Names of the players followed by the tracker, or of those it leaves out. Nothing chosen: everyone. */
+	static final Set<String> PLAYERS = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+	static boolean exceptPlayers;
 	private static volatile Set<Block> searchedBlocks = Set.of();
 
 	private Filters() {
@@ -58,6 +61,10 @@ final class Filters {
 
 	static boolean shows(Item item) {
 		return ITEMS.isEmpty() || ITEMS.contains(item);
+	}
+
+	static boolean showsPlayer(String name) {
+		return PLAYERS.isEmpty() || PLAYERS.contains(name) != exceptPlayers;
 	}
 
 	/** Chosen becomes not chosen, and the other way round. */

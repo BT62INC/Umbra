@@ -294,5 +294,12 @@
 	"toast.umbra.trade.item": "Шалкер на земле!",
 	"toast.umbra.trade.path": "Путь закрыт",
 	"toast.umbra.trade.place": "Шалкер не поставлен",
-	"distance.umbra.alchemy_budget": "Бюджет авто-алхимии"
+	"distance.umbra.alchemy_budget": "Бюджет авто-алхимии",
+	"feature.umbra.far_players": "Дальние игроки",
+	"feature.umbra.far_players.info": "Игроки вне трекера, по панели локатора игры.",
+	"tab.umbra.players": "Игроки",
+	"menu.umbra.players.only": "Только они",
+	"menu.umbra.players.except": "Все, кроме",
+	"menu.umbra.players.help.only": "Зелёные: видны. Ничего не выбрано = все",
+	"menu.umbra.players.help.except": "Зелёные: скрыты. Ничего не выбрано = все"
 }

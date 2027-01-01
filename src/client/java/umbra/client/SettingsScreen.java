@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
 /** Second interface, which stays open: every option on one page, then one page for each thing that can be adjusted. */
 public final class SettingsScreen extends Screen {
 	private enum Tab {
-		OPTIONS, SEARCH, BLOCKS, BASES, XRAY, MOBS, ITEMS, FRIENDS, COLORS, DISTANCES, LANGUAGE;
+		OPTIONS, SEARCH, BLOCKS, BASES, XRAY, MOBS, PLAYERS, ITEMS, FRIENDS, COLORS, DISTANCES, LANGUAGE;
 
 		Component label() {
 			return Component.translatable("tab.umbra." + name().toLowerCase(Locale.ROOT));
@@ -150,7 +150,7 @@ public final class SettingsScreen extends Screen {
 		}
 
 		int toolbar = top + PADDING;
-		listTop = tab == Tab.LANGUAGE ? toolbar : tab == Tab.COLORS || tab == Tab.BASES ? toolbar + 2 * TOOLBAR_HEIGHT : toolbar + TOOLBAR_HEIGHT;
+		listTop = tab == Tab.LANGUAGE ? toolbar : tab == Tab.COLORS || tab == Tab.BASES || tab == Tab.PLAYERS ? toolbar + 2 * TOOLBAR_HEIGHT : toolbar + TOOLBAR_HEIGHT;
 		hexBox = null;
 		dragged = null;
 
@@ -162,7 +162,8 @@ public final class SettingsScreen extends Screen {
 			case XRAY -> initXRay(toolbar);
 			case MOBS -> initMobs(toolbar);
 			case ITEMS -> initItems(toolbar);
-			case FRIENDS -> initFriends(toolbar);
+			case PLAYERS -> initPlayers(toolbar);
+			case FRIENDS -> initNames(toolbar, Filters.FRIENDS, "menu.umbra.friends.help");
 			case COLORS -> initColors(toolbar);
 			case DISTANCES -> initDistances(toolbar);
 			case LANGUAGE -> initLanguage();
@@ -501,10 +502,32 @@ public final class SettingsScreen extends Screen {
 		graphics.drawString(font, font.plainSubstrByWidth(text, width), 4, y, color);
 	}
 
-	/** Friends, then the players online. A name can also be typed. */
-	private void initFriends(int toolbar) {
+	private void initPlayers(int toolbar) {
+		int row = toolbar + TOOLBAR_HEIGHT;
+		int buttonWidth = (innerWidth() - 2 * GAP) / 3;
+		buttons.add(new Cell(contentLeft(), row, buttonWidth, CELL_HEIGHT - 2, null, Component.translatable("menu.umbra.players.only"),
+				() -> !Filters.PLAYERS.isEmpty() && !Filters.exceptPlayers, () -> setExceptPlayers(false)));
+		buttons.add(new Cell(contentLeft() + buttonWidth + GAP, row, buttonWidth, CELL_HEIGHT - 2, null, Component.translatable("menu.umbra.players.except"),
+				() -> !Filters.PLAYERS.isEmpty() && Filters.exceptPlayers, () -> setExceptPlayers(true)));
+		buttons.add(new Cell(contentLeft() + 2 * (buttonWidth + GAP), row, buttonWidth, CELL_HEIGHT - 2, null, Component.translatable("menu.umbra.show_all"),
+				Filters.PLAYERS::isEmpty, () -> {
+					Filters.PLAYERS.clear();
+					Settings.save();
+					rebuildWidgets();
+				}));
+		initNames(toolbar, Filters.PLAYERS, Filters.exceptPlayers ? "menu.umbra.players.help.except" : "menu.umbra.players.help.only");
+	}
+
+	private void setExceptPlayers(boolean except) {
+		Filters.exceptPlayers = except;
+		Settings.save();
+		rebuildWidgets();
+	}
+
+	/** Those already chosen, then the players online. A name can also be typed. */
+	private void initNames(int toolbar, Set<String> chosen, String helpKey) {
 		Set<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-		names.addAll(Filters.FRIENDS);
+		names.addAll(chosen);
 
 		for (PlayerInfo player : minecraft.player.connection.getOnlinePlayers()) {
 			if (!player.getProfile().id().equals(minecraft.player.getUUID()) && !player.getProfile().name().isBlank()) {
@@ -515,26 +538,26 @@ public final class SettingsScreen extends Screen {
 		List<Choice<String>> choices = names.stream()
 				.map(name -> new Choice<>(name, new ItemStack(Items.PLAYER_HEAD), Component.literal(name), ItemSearch.normalize(name))).toList();
 		int buttonWidth = 62;
-		EditBox box = new EditBox(font, contentLeft(), toolbar, innerWidth() - buttonWidth - GAP, CELL_HEIGHT - 2, Component.translatable("tab.umbra.friends"));
+		EditBox box = new EditBox(font, contentLeft(), toolbar, innerWidth() - buttonWidth - GAP, CELL_HEIGHT - 2, tab.label());
 		box.setHint(Component.translatable("menu.umbra.friends.hint"));
 		box.setValue(filter);
 		box.setResponder(text -> {
 			filter = text;
 			scroll = 0;
-			listChoices(choices, Filters.FRIENDS, Settings::save, "menu.umbra.friends.help");
+			listChoices(choices, chosen, Settings::save, helpKey);
 		});
 		addRenderableWidget(box);
 		setInitialFocus(box);
 		buttons.add(new Cell(contentLeft() + innerWidth() - buttonWidth, toolbar, buttonWidth, CELL_HEIGHT - 2, null,
 				Component.translatable("menu.umbra.friends.add"), () -> false, () -> {
 					if (!filter.isBlank()) {
-						Filters.FRIENDS.add(filter.strip());
+						chosen.add(filter.strip());
 						filter = "";
 						Settings.save();
 						rebuildWidgets();
 					}
 				}));
-		listChoices(choices, Filters.FRIENDS, Settings::save, "menu.umbra.friends.help");
+		listChoices(choices, chosen, Settings::save, helpKey);
 	}
 
 	private void drawHelp(GuiGraphics graphics, String key) {

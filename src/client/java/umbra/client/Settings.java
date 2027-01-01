@@ -66,6 +66,12 @@ final class Settings {
 					readIds(root, "ground_items", id -> BuiltInRegistries.ITEM.getOptional(Identifier.tryParse(id)).ifPresent(Filters.ITEMS::add));
 					readIds(root, "searched_blocks", id -> BuiltInRegistries.BLOCK.getOptional(Identifier.tryParse(id)).ifPresent(Filters.BLOCKS::add));
 					readIds(root, "friends", Filters.FRIENDS::add);
+					readIds(root, "tracked_players", Filters.PLAYERS::add);
+
+					if (root.has("except_players")) {
+						Filters.exceptPlayers = root.get("except_players").getAsBoolean();
+					}
+
 					readIds(root, "favorites", id -> Arrays.stream(Feature.values()).filter(feature -> feature.id().equals(id)).forEach(Feature.FAVORITES::add));
 
 					if (root.has("language")) {
@@ -157,6 +163,8 @@ final class Settings {
 		Feature.FAVORITES.forEach(feature -> favorites.add(feature.id()));
 		root.add("favorites", favorites);
 		root.add("friends", array(Filters.FRIENDS.stream()));
+		root.add("tracked_players", array(Filters.PLAYERS.stream()));
+		root.addProperty("except_players", Filters.exceptPlayers);
 		root.addProperty("language", UmbraLanguage.chosen());
 		root.addProperty("base_structures", BaseFinder.structures);
 		root.addProperty("base_sensitivity", BaseFinder.sensitivity.name());
@@ -181,6 +189,8 @@ final class Settings {
 		Filters.ITEMS.clear();
 		Filters.BLOCKS.clear();
 		Filters.FRIENDS.clear();
+		Filters.PLAYERS.clear();
+		Filters.exceptPlayers = false;
 		Feature.FAVORITES.clear();
 		UmbraLanguage.choose(UmbraLanguage.AUTO);
 		BaseFinder.structures = true;

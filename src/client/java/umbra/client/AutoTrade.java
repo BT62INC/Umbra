@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -26,6 +27,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.network.protocol.game.ServerboundSelectTradePacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
@@ -44,6 +46,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
@@ -217,11 +220,12 @@ public final class AutoTrade {
 			return;
 		}
 
-		// Someone at the keyboard: any other menu pauses, moving stops.
+		// Someone at the keyboard: an inventory pauses, moving stops. Behind anything else (pause, chat...) it goes on, without showing its menus.
+		boolean hidden = isHidden(client);
 		boolean working = owner != null && usesMenu() && client.screen instanceof AbstractContainerScreen<?>
 				&& player.containerMenu != player.inventoryMenu;
 
-		if (client.screen != null && !working || Freecam.active()) {
+		if (client.screen != null && !working && !(hidden && owner != null) || client.isPaused() || Freecam.active()) {
 			return;
 		}
 
@@ -238,7 +242,8 @@ public final class AutoTrade {
 		health = player.getHealth();
 		boolean keyHeld = HeldKeys.isHeld(client, UmbraClient.AUTO_TRADE);
 
-		if (isMoving(client)) {
+		// Not while writing in the chat.
+		if (!hidden && isMoving(client)) {
 			stop(client, "moved");
 		} else if (working && keyHeld && keyReleased) {
 			// The game does not send keys to the mod while a menu is open.
@@ -268,6 +273,42 @@ public final class AutoTrade {
 			case SELL, BUY, CRAFT, STORE, GIFTS, GLASS, TAKE_EMPTY, DEPOSIT -> true;
 			default -> false;
 		};
+	}
+
+	private static boolean isHidden(Minecraft client) {
+		return client.screen != null && !(client.screen instanceof AbstractContainerScreen<?>);
+	}
+
+	/** Called when the server opens a menu. Returns true if its screen must not replace the one of the player. */
+	public static boolean onMenuOpened(MenuType<?> type, int id) {
+		Minecraft client = Minecraft.getInstance();
+
+		if (owner == null || owner != client.player || !usesMenu() || !isHidden(client)) {
+			return false;
+		}
+
+		owner.containerMenu = type.create(id, owner.getInventory());
+		return true;
+	}
+
+	/** Escape in one of its menus: the pause screen comes in front, and the menu stays open behind. Returns whether it did. */
+	static boolean pauseInFront(Minecraft client) {
+		if (owner == null || owner != client.player || !usesMenu() || owner.containerMenu == owner.inventoryMenu) {
+			return false;
+		}
+
+		client.setScreen(new PauseScreen(true));
+		return true;
+	}
+
+	/** Without closing what the player has on the screen. */
+	private static void closeMenu(Minecraft client, LocalPlayer player) {
+		if (isHidden(client)) {
+			player.connection.send(new ServerboundContainerClosePacket(player.containerMenu.containerId));
+			player.containerMenu = player.inventoryMenu;
+		} else {
+			player.closeContainer();
+		}
 	}
 
 	private static boolean boosted() {
@@ -412,7 +453,7 @@ public final class AutoTrade {
 		}
 
 		if (panes < panePrice) {
-			player.closeContainer();
+			closeMenu(client, player);
 			go(Step.PLAN, readDelay());
 		} else {
 			trade(client, player, menu, index, panes);
@@ -449,7 +490,7 @@ public final class AutoTrade {
 
 			// Only known now that it is worth it.
 			if (tooManyEmeralds(player)) {
-				player.closeContainer();
+				closeMenu(client, player);
 				go(Step.PLAN, readDelay());
 				return;
 			}
@@ -473,12 +514,12 @@ public final class AutoTrade {
 		}
 
 		if (emeraldsBefore - emeralds >= toSpend || emeralds < offer.getCostA().getCount()) {
-			player.closeContainer();
+			closeMenu(client, player);
 			go(Step.PLAN, readDelay());
 		} else if (emeralds == lastCount && time > TIMEOUT / 2 && freeSlots(player) == 0 && count(player, Items.GLASS) >= GLASS_PER_CRAFT) {
 			// Gifts took the room: on with the glass that is there.
 			toSpend = emeraldsBefore - emeralds;
-			player.closeContainer();
+			closeMenu(client, player);
 			go(Step.PLAN, readDelay());
 		} else {
 			trade(client, player, menu, index, emeralds);
@@ -685,7 +726,7 @@ public final class AutoTrade {
 		if (!sold || time > TIMEOUT) {
 			outOfStock |= sold;
 			USELESS_VILLAGERS.add(villager.getId());
-			player.closeContainer();
+			closeMenu(client, player);
 			go(Step.PLAN, CLICK_DELAY);
 		}
 
@@ -776,7 +817,7 @@ public final class AutoTrade {
 					fill(client, player);
 				}
 			} else {
-				player.closeContainer();
+				closeMenu(client, player);
 				go(Step.PLAN, CLICK_DELAY);
 			}
 
@@ -809,7 +850,7 @@ public final class AutoTrade {
 			// The game would throw the rest on the ground.
 			if (!fits) {
 				if (sellFirst) {
-					player.closeContainer();
+					closeMenu(client, player);
 					go(Step.SELL, CLICK_DELAY);
 				} else {
 					stop(client, "full");
@@ -928,7 +969,7 @@ public final class AutoTrade {
 			} else if (slot.hasItem()) {
 				FOREIGN.add(shulker);
 				shulker = null;
-				player.closeContainer();
+				closeMenu(client, player);
 				go(Step.PLAN, CLICK_DELAY);
 				return;
 			}
@@ -958,7 +999,7 @@ public final class AutoTrade {
 			return;
 		}
 
-		player.closeContainer();
+		closeMenu(client, player);
 
 		if (full) {
 			fullBefore = countItems(player, AutoTrade::isFullShulker);
@@ -1023,7 +1064,7 @@ public final class AutoTrade {
 
 		// The last click changed nothing: no room. They stay in the inventory.
 		giftBoxFull = gift != null;
-		player.closeContainer();
+		closeMenu(client, player);
 		go(Step.PLAN, clickDelay());
 	}
 
@@ -1092,7 +1133,7 @@ public final class AutoTrade {
 			usingStock = false;
 		}
 
-		player.closeContainer();
+		closeMenu(client, player);
 		go(Step.PLAN, readDelay());
 	}
 
@@ -1239,7 +1280,7 @@ public final class AutoTrade {
 		}
 
 		if (countItems(player, AutoTrade::isEmptyShulker) > 0) {
-			player.closeContainer();
+			closeMenu(client, player);
 			go(Step.DEPOSIT, READ_DELAY);
 			return;
 		}
@@ -1257,7 +1298,7 @@ public final class AutoTrade {
 			return;
 		}
 
-		player.closeContainer();
+		closeMenu(client, player);
 
 		if (storedShulkers > 0) {
 			noEmptyLeft = true;
@@ -1298,7 +1339,7 @@ public final class AutoTrade {
 		}
 
 		storedShulkers++;
-		player.closeContainer();
+		closeMenu(client, player);
 
 		if (countItems(player, AutoTrade::isEmptyShulker) > 0) {
 			go(Step.PLACE, READ_DELAY);
@@ -1428,7 +1469,7 @@ public final class AutoTrade {
 
 	/** Returns whether the menu is there. */
 	private static boolean open(Minecraft client, LocalPlayer player, Class<? extends AbstractContainerMenu> type, Vec3 look, Runnable use, String reason) {
-		if (player.containerMenu != player.inventoryMenu && client.screen != null) {
+		if (player.containerMenu != player.inventoryMenu) {
 			if (!type.isInstance(player.containerMenu)) {
 				stop(client, reason);
 				return false;
@@ -1723,7 +1764,7 @@ public final class AutoTrade {
 
 	private static void end(Minecraft client, Component title, int color) {
 		if (opened && client.player != null && client.player.containerMenu != client.player.inventoryMenu) {
-			client.player.closeContainer();
+			closeMenu(client, client.player);
 		}
 
 		Component text = Component.translatable("toast.umbra.trade.summary", storedBlocks, storedShulkers);
@@ -1735,6 +1776,13 @@ public final class AutoTrade {
 
 	private static void reset() {
 		if (owner != null) {
+			Minecraft client = Minecraft.getInstance();
+
+			// Switched off in the panel, in front of a menu that nobody sees.
+			if (owner == client.player && owner.containerMenu != owner.inventoryMenu && !(client.screen instanceof AbstractContainerScreen<?>)) {
+				closeMenu(client, owner);
+			}
+
 			owner = null;
 			level = null;
 			villager = null;

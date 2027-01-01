@@ -1,8 +1,10 @@
 package umbra.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.glfw.GLFW;
 
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.resources.Identifier;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -13,6 +15,8 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 
 public final class UmbraClient implements ClientModInitializer {
 	public static final String MOD_ID = "umbra";
@@ -104,6 +108,7 @@ public final class UmbraClient implements ClientModInitializer {
 			EnderChestMemory.tick(client);
 			BaseFinder.tick(client);
 			PlayerAlert.tick(client);
+			FarPlayers.tick(client);
 			CreeperAlert.tick(client);
 			MobTargets.tick(client);
 			Beacons.tick(client);
@@ -118,6 +123,11 @@ public final class UmbraClient implements ClientModInitializer {
 		SeenMenus.register();
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> BaseStore.save());
 		AutoOpen.register();
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (screen instanceof AbstractContainerScreen<?>) {
+				ScreenKeyboardEvents.allowKeyPress(screen).register((shown, key) -> key.key() != GLFW.GLFW_KEY_ESCAPE || !AutoTrade.pauseInFront(client));
+			}
+		});
 		// Without this the game crashes on tooltips it does not know.
 		TooltipComponentCallback.EVENT.register(data -> data instanceof ItemGrid.Tooltip tooltip ? tooltip : null);
 		UpdateChecker.start();

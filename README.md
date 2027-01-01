@@ -72,6 +72,7 @@ Les couleurs et les distances indiquées sont celles de base, tout se règle dan
 | Option | Effet |
 | --- | --- |
 | **Joueurs** | cadre rouge, trait, nom et distance |
+| **Joueurs lointains** | ceux qui sont trop loin pour être chargés, d'après la barre de localisation du jeu : leur chunk jusqu'à 332 blocs, puis seulement leur direction. Rien si le serveur l'a désactivée |
 | **Mobs hostiles** | pareil, en orange |
 | **Mobs amicaux** | pareil, en vert (les neutres comme les loups aussi) |
 | **Pseudos** | activé de base ; désactivé, cache les noms du tracker et les pseudos affichés par le jeu |
@@ -152,6 +153,7 @@ Tout est gardé après la déconnexion, séparément pour chaque monde et chaque
 | **Bases** | les bases trouvées par le Base finder : à trier, sauvées, supprimées (voir plus haut) |
 | **Blocs X-Ray** | choisis chaque minerai, coffres, tonneaux, spawners… Boutons « Tout » et « Rien » |
 | **Mobs suivis** | choisis les mobs suivis par le Tracker, par exemple seulement les creepers. Rien de choisi = tous |
+| **Joueurs suivis** | choisis les joueurs montrés par le Tracker, ou ceux à cacher. Rien de choisi = tous |
 | **Items au sol** | choisis les items montrés par « Items au sol ». « Précieux » ajoute d'un coup diamant, netherite, élytres, totems… Rien de choisi = tous |
 | **Amis** | les joueurs ignorés par « Alerte joueur » : clique sur un joueur connecté, ou tape un pseudo puis « Ajouter » |
 | **Couleurs** | la couleur de chaque surlignage : 16 couleurs toutes prêtes ou un code comme `#FF8800` |
