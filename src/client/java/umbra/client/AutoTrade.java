@@ -12,6 +12,8 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -51,6 +53,7 @@ import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
@@ -59,8 +62,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+
+import umbra.client.mixin.MinecraftAccessor;
 
 /**
  * Made for a trading room: buys glass from a librarian, crafts panes, sells them to a cartographer, and turns the profit into emerald blocks
@@ -77,21 +84,27 @@ public final class AutoTrade {
 	private static final int STACK = 64;
 	/** What one trip turns into panes that still fit in the inventory. */
 	private static final int CAPITAL = 3 * STACK;
+	/** Never turned into blocks, so that a bad trip does not mean breaking blocks back into emeralds. Less than a stack: it takes a slot. */
+	private static final int RESERVE = 48;
 	private static final int GLASS_PER_CRAFT = 6;
 	private static final int PANES_PER_CRAFT = 16;
 	private static final int BLOCK = 9;
 	/** Fewer blocks are not worth opening a shulker box. */
-	private static final int MIN_DEPOSIT = 16;
+	private static final int MIN_DEPOSIT = 8;
 	/** A new customer pays more: a few small trips at a loss are what brings the price down. */
 	private static final int MAX_LOSSES = 3;
 	private static final int TIMEOUT = 60;
 	private static final int OPEN_RETRY = 25;
 	private static final int OPEN_TRIES = 8;
+	private static final int AIM_DELAY = 3;
 	private static final int WALK_TIMEOUT = 400;
 	private static final int BREAK_TIMEOUT = 300;
 	private static final int CLICK_DELAY = 2;
 	/** Lets the content of a menu arrive. */
 	private static final int READ_DELAY = 5;
+
+	private static final Logger LOGGER = LoggerFactory.getLogger("umbra");
+	private static final ArrayDeque<String> HISTORY = new ArrayDeque<>();
 
 	private enum Step { PLAN, HOME, SELL, BUY, CRAFT, STORE, BREAK, PICK_UP, TAKE_EMPTY, DEPOSIT, PLACE }
 
@@ -179,7 +192,8 @@ public final class AutoTrade {
 		}
 
 		if (owner == null) {
-			if (!isMoving(client)) {
+			// AutoOpen may still be reading a chest.
+			if (!isMoving(client) && player.containerMenu == player.inventoryMenu) {
 				begin(client, player);
 			}
 
@@ -287,7 +301,7 @@ public final class AutoTrade {
 
 		if (panePrice == 0 || count(player, Items.GLASS_PANE) >= panePrice) {
 			go(Step.SELL, 0);
-		} else if (count(player, Items.GLASS) >= GLASS_PER_CRAFT || emeralds < STACK && emeralds + blocks * BLOCK >= STACK) {
+		} else if (count(player, Items.GLASS) >= GLASS_PER_CRAFT || needsEmeralds(player)) {
 			go(Step.CRAFT, 0);
 		} else if (blocks >= MIN_DEPOSIT) {
 			go(Step.STORE, 0);
@@ -474,8 +488,7 @@ public final class AutoTrade {
 			}
 		}
 
-		if (!open(client, player, MerchantMenu.class, seller.getEyePosition(), () -> client.gameMode.interact(player, seller, InteractionHand.MAIN_HAND),
-				"villager")) {
+		if (!open(client, player, MerchantMenu.class, visiblePoint(player, seller), () -> clickOn(client, player, seller), "villager")) {
 			return null;
 		}
 
@@ -490,6 +503,38 @@ public final class AutoTrade {
 		}
 
 		return menu;
+	}
+
+	/** The same right click as the player's: some servers ignore anything else. */
+	private static void clickOn(Minecraft client, LocalPlayer player, Villager seller) {
+		if (client.hitResult instanceof EntityHitResult hit && hit.getEntity() == seller) {
+			((MinecraftAccessor) client).umbra$startUseItem();
+			return;
+		}
+
+		// Something is in the way of the crosshair.
+		EntityHitResult hit = new EntityHitResult(seller, visiblePoint(player, seller));
+
+		if (!client.gameMode.interactAt(player, seller, hit, InteractionHand.MAIN_HAND).consumesAction()) {
+			client.gameMode.interact(player, seller, InteractionHand.MAIN_HAND);
+		}
+
+		player.swing(InteractionHand.MAIN_HAND);
+	}
+
+	/** Villagers are often half hidden by a block or a trapdoor. */
+	private static Vec3 visiblePoint(LocalPlayer player, Villager seller) {
+		Vec3 eye = player.getEyePosition();
+
+		for (double height : new double[] {0.8, 0.55, 0.3, 0.95, 0.1}) {
+			Vec3 point = seller.position().add(0, seller.getBbHeight() * height, 0);
+
+			if (level.clip(new ClipContext(eye, point, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS) {
+				return point;
+			}
+		}
+
+		return seller.getEyePosition();
 	}
 
 	private static boolean isUseful(Villager villager, ResourceKey<VillagerProfession> profession) {
@@ -587,10 +632,10 @@ public final class AutoTrade {
 		int glass = count(player, Items.GLASS);
 
 		if (glass < GLASS_PER_CRAFT) {
-			if (emeralds < STACK && emeralds + blocks * BLOCK >= STACK) {
+			if (needsEmeralds(player)) {
 				// Starting with blocks: back to emeralds, just enough for a trip.
 				crafted = Items.EMERALD;
-				fillsLeft = Math.min(blocks, Mth.positiveCeilDiv(CAPITAL - emeralds, BLOCK));
+				fillsLeft = Math.min(blocks, Mth.positiveCeilDiv(CAPITAL + RESERVE - emeralds, BLOCK));
 
 				if (canCraft(client, player)) {
 					next(Craft.FILL);
@@ -603,9 +648,16 @@ public final class AutoTrade {
 			return;
 		}
 
-		// The emeralds of this trip are already spent: these are the profit.
-		if (surplus && emeralds >= BLOCK) {
+		// The emeralds of this trip are already spent: these are the profit. Unless the server refused some of the trades.
+		if (surplus && emeralds <= emeraldsBefore - toSpend && emeralds >= RESERVE + BLOCK) {
 			crafted = Items.EMERALD_BLOCK;
+			fillsLeft = Math.min(STACK, (emeralds - RESERVE) / BLOCK);
+
+			if (canCraft(client, player)) {
+				next(Craft.FILL);
+			}
+
+			return;
 		} else {
 			surplus = false;
 			int crafts = Math.min(STACK, glass / GLASS_PER_CRAFT);
@@ -636,7 +688,17 @@ public final class AutoTrade {
 		}
 	}
 
+	/** Not with panes left: selling them comes first, and brings emeralds. */
+	private static boolean needsEmeralds(LocalPlayer player) {
+		int emeralds = count(player, Items.EMERALD);
+		return emeralds < STACK && emeralds + count(player, Items.EMERALD_BLOCK) * BLOCK >= STACK && count(player, Items.GLASS_PANE) < panePrice;
+	}
+
 	private static void next(Craft phase) {
+		if (phase == Craft.FILL || phase == Craft.TAKE && craft == Craft.CHOOSE) {
+			note("  craft " + crafted);
+		}
+
 		craft = phase;
 		time = 0;
 		delay = CLICK_DELAY;
@@ -1016,6 +1078,7 @@ public final class AutoTrade {
 		return open(client, player, type, Vec3.atCenterOf(pos), () -> {
 			Direction side = lookAt(player, Vec3.atCenterOf(pos));
 			client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).relative(side, 0.5), side, pos, false));
+			player.swing(InteractionHand.MAIN_HAND);
 		}, reason);
 	}
 
@@ -1043,15 +1106,20 @@ public final class AutoTrade {
 			return false;
 		}
 
-		if (sinceOpen++ % OPEN_RETRY == 0) {
-			if (openTries++ >= OPEN_TRIES) {
-				stop(client, reason);
-				return false;
-			}
+		int wait = sinceOpen++ % OPEN_RETRY;
 
+		if (wait == 0 && openTries++ >= OPEN_TRIES) {
+			stop(client, reason);
+			return false;
+		}
+
+		// The crosshair and the server must follow the view before the click.
+		if (wait <= AIM_DELAY) {
 			lookAt(player, look);
+		}
+
+		if (wait == AIM_DELAY) {
 			use.run();
-			player.swing(InteractionHand.MAIN_HAND);
 		}
 
 		return false;
@@ -1074,7 +1142,9 @@ public final class AutoTrade {
 	/** Turns the view, and returns the side of the target that faces the player. */
 	private static Direction lookAt(LocalPlayer player, Vec3 point) {
 		Vec3 to = point.subtract(player.getEyePosition());
-		player.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+		float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+		// The short way round.
+		player.setYRot(player.getYRot() + Mth.wrapDegrees(yaw - player.getYRot()));
 		player.setXRot((float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z))));
 		return Direction.getApproximateNearest(to.reverse());
 	}
@@ -1263,7 +1333,19 @@ public final class AutoTrade {
 
 	// Beginning and end
 
+	/** Only written to the log when it stops. */
+	private static void note(String event) {
+		if (HISTORY.size() >= 80) {
+			HISTORY.removeFirst();
+		}
+
+		LocalPlayer player = owner;
+		HISTORY.add(event + (player == null ? "" : " e=" + count(player, Items.EMERALD) + " b=" + count(player, Items.EMERALD_BLOCK) + " g="
+				+ count(player, Items.GLASS) + " p=" + count(player, Items.GLASS_PANE) + " price=" + panePrice + " free=" + freeSlots(player)));
+	}
+
 	private static void go(Step next, int wait) {
+		note(next.name());
 		step = next;
 		time = 0;
 		delay = wait;
@@ -1283,6 +1365,10 @@ public final class AutoTrade {
 	}
 
 	private static void stop(Minecraft client, String reason) {
+		note("stopped at " + step + ", " + craft + ": " + reason + ", shulker boxes around: " + shulkers(client.player).size() + ", other content: "
+				+ FOREIGN.size());
+		LOGGER.info("Auto emeralds\n{}", String.join("\n", HISTORY));
+		HISTORY.clear();
 		end(client, Component.translatable("toast.umbra.trade." + reason), 0xFFFF5555);
 	}
 

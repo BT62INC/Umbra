@@ -72,7 +72,8 @@ public final class AutoOpen {
 
 	/** Returns whether the target has been opened. */
 	static boolean open(Minecraft client, LookTarget target, int lookedTicks) {
-		if (!Feature.AUTO_OPEN.enabled() || lookedTicks < LOOK_TICKS || waitingTicks > 0 || Freecam.active()
+		// The auto trader opens the same blocks: a hidden menu would close its own.
+		if (!Feature.AUTO_OPEN.enabled() || Feature.AUTO_TRADE.enabled() || lookedTicks < LOOK_TICKS || waitingTicks > 0 || Freecam.active()
 				|| client.player.containerMenu != client.player.inventoryMenu || client.player.isSpectator() || client.player.isSecondaryUseActive()
 				|| client.player.isUsingItem() || client.gameMode.isDestroying() || client.options.keyUse.isDown()) {
 			return false;
@@ -112,7 +113,7 @@ public final class AutoOpen {
 	public static boolean onMenuOpened(MenuType<?> type, int id) {
 		Minecraft client = Minecraft.getInstance();
 
-		if (waitingTicks <= 0 || client.player == null || client.screen != null) {
+		if (waitingTicks <= 0 || Feature.AUTO_TRADE.enabled() || client.player == null || client.screen != null) {
 			return false;
 		}
 

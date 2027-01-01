@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "umbra.client.mixin",
 	"compatibilityLevel": "JAVA_21",
-	"client": ["AbstractVillagerAccessor", "AvatarRendererMixin", "CameraMixin", "ClientLanguageMixin", "ClientLevelMixin", "ClientPacketListenerMixin", "EntityMixin", "FogRendererMixin", "GameRendererMixin", "GuiMixin", "ItemStackMixin", "KeyboardInputMixin", "LevelRendererMixin", "LightTextureMixin", "LivingEntityMixin", "MinecraftMixin", "MobEffectFogEnvironmentMixin", "MouseHandlerMixin", "RecipeBookComponentAccessor", "RenderSectionRegionMixin", "ScreenEffectRendererMixin"],
+	"client": ["AbstractVillagerAccessor", "AvatarRendererMixin", "CameraMixin", "ClientLanguageMixin", "ClientLevelMixin", "ClientPacketListenerMixin", "EntityMixin", "FogRendererMixin", "GameRendererMixin", "GuiMixin", "ItemStackMixin", "KeyboardInputMixin", "LevelRendererMixin", "LightTextureMixin", "LivingEntityMixin", "MinecraftAccessor", "MinecraftMixin", "MobEffectFogEnvironmentMixin", "MouseHandlerMixin", "RecipeBookComponentAccessor", "RenderSectionRegionMixin", "ScreenEffectRendererMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}
