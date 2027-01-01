@@ -93,6 +93,9 @@ public final class AutoTrade {
 	private static final int MIN_DEPOSIT = 8;
 	/** A new customer pays more: a few small trips at a loss are what brings the price down. */
 	private static final int MAX_LOSSES = 3;
+	/** Servers ignore the recipe book after about twenty requests in a row: for more crafts than this, everything at once. */
+	private static final int MAX_FILLS = 4;
+	private static final int CRAFT_TRIES = 6;
 	private static final int TIMEOUT = 60;
 	private static final int OPEN_RETRY = 25;
 	private static final int OPEN_TRIES = 8;
@@ -149,6 +152,7 @@ public final class AutoTrade {
 	private static Craft craft = Craft.CHOOSE;
 	private static @Nullable Item crafted;
 	private static int fillsLeft;
+	private static int craftTries;
 
 	/** Shulker boxes with something else inside: never touched. */
 	private static final Set<BlockPos> FOREIGN = new HashSet<>();
@@ -401,11 +405,13 @@ public final class AutoTrade {
 		int free = 0;
 		int emeraldSlots = 0;
 		int paneSlots = 0;
+		boolean blockSlot = false;
 
 		for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
 			free += stack.isEmpty() ? 1 : 0;
 			emeraldSlots += isPlain(stack, Items.EMERALD) ? 1 : 0;
 			paneSlots += isPlain(stack, Items.GLASS_PANE) ? 1 : 0;
+			blockSlot |= isPlain(stack, Items.EMERALD_BLOCK);
 		}
 
 		int glass = count(player, Items.GLASS);
@@ -421,8 +427,17 @@ public final class AutoTrade {
 				needed++;
 			}
 
-			if (needed <= free + emeraldSlots - Mth.positiveCeilDiv(emeralds - amount, STACK)) {
-				surplus = gain > 1 && (amount == CAPITAL || emeralds - amount >= STACK);
+			int left = emeralds - amount;
+			boolean toBlocks = gain > 1 && (amount == CAPITAL || left >= STACK);
+			int slotsLeft = Mth.positiveCeilDiv(left, STACK);
+
+			// What is left becomes blocks before the panes are made: a stack of blocks and a few emeralds.
+			if (toBlocks && left >= RESERVE + BLOCK) {
+				slotsLeft = Math.min(slotsLeft, 1 + (blockSlot ? 0 : 1));
+			}
+
+			if (needed <= free + emeraldSlots - slotsLeft) {
+				surplus = toBlocks;
 				return amount;
 			}
 		}
@@ -606,8 +621,14 @@ public final class AutoTrade {
 				if (ready) {
 					client.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0, ClickType.QUICK_MOVE, player);
 					next(Craft.WAIT);
+					craftTries = 0;
 				} else if (time > TIMEOUT) {
-					stop(client, "recipe");
+					if (++craftTries > CRAFT_TRIES) {
+						stop(client, "recipe");
+					} else {
+						// Asked too often: later, it works again.
+						next(Craft.CHOOSE);
+					}
 				}
 			}
 			case WAIT -> {
@@ -638,7 +659,7 @@ public final class AutoTrade {
 				fillsLeft = Math.min(blocks, Mth.positiveCeilDiv(CAPITAL + RESERVE - emeralds, BLOCK));
 
 				if (canCraft(client, player)) {
-					next(Craft.FILL);
+					fill(client, player);
 				}
 			} else {
 				player.closeContainer();
@@ -654,7 +675,7 @@ public final class AutoTrade {
 			fillsLeft = Math.min(STACK, (emeralds - RESERVE) / BLOCK);
 
 			if (canCraft(client, player)) {
-				next(Craft.FILL);
+				fill(client, player);
 			}
 
 			return;
@@ -683,6 +704,16 @@ public final class AutoTrade {
 		}
 
 		if (canCraft(client, player)) {
+			placeRecipe(client, player, crafted, true);
+			next(Craft.TAKE);
+		}
+	}
+
+	/** A few more than asked do not matter: the next sale brings emeralds, and the next trip turns them into blocks. */
+	private static void fill(Minecraft client, LocalPlayer player) {
+		if (fillsLeft <= MAX_FILLS) {
+			next(Craft.FILL);
+		} else {
 			placeRecipe(client, player, crafted, true);
 			next(Craft.TAKE);
 		}
@@ -1358,6 +1389,7 @@ public final class AutoTrade {
 		lastCount = -1;
 		craft = Craft.CHOOSE;
 		crafted = null;
+		craftTries = 0;
 	}
 
 	private static void finish(Minecraft client) {
