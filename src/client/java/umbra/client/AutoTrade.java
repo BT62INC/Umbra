@@ -32,6 +32,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -73,6 +75,9 @@ import umbra.client.mixin.MinecraftAccessor;
  * Made for a trading room: buys glass from a librarian, crafts panes, sells them to a cartographer, and turns the profit into emerald blocks
  * that go into the shulker boxes placed around. A full one is broken, put in the lower of two double chests, and replaced by an empty one from
  * the upper chest. Over when there is no empty one left.
+ *
+ * <p>With two shulker boxes side by side, the left one is for what the villagers give to a Hero of the Village, and a chest further left keeps
+ * glass. That effect also makes everything faster, because it does not last.
  */
 public final class AutoTrade {
 	/** Around the place where it was started. */
@@ -105,11 +110,17 @@ public final class AutoTrade {
 	private static final int CLICK_DELAY = 2;
 	/** Lets the content of a menu arrive. */
 	private static final int READ_DELAY = 5;
+	/** The glass of a full trip. */
+	private static final int TRIP_GLASS = 2 * STACK * GLASS_PER_CRAFT;
+	private static final int CHEST_DISTANCE = 5;
+	/** In ticks: when the effect is about to end, the stored glass is worth more than new glass. */
+	private static final int LAST_TRIPS = 600;
+	private static final Set<Item> GIFTS = Set.of(Items.PAPER, Items.MAP, Items.BOOK);
 
 	private static final Logger LOGGER = LoggerFactory.getLogger("umbra");
 	private static final ArrayDeque<String> HISTORY = new ArrayDeque<>();
 
-	private enum Step { PLAN, HOME, SELL, BUY, CRAFT, STORE, BREAK, PICK_UP, TAKE_EMPTY, DEPOSIT, PLACE }
+	private enum Step { PLAN, HOME, SELL, BUY, CRAFT, STORE, GIFTS, GLASS, BREAK, PICK_UP, TAKE_EMPTY, DEPOSIT, PLACE }
 
 	private enum Craft { CHOOSE, FILL, TAKE, WAIT }
 
@@ -164,6 +175,18 @@ public final class AutoTrade {
 	/** The lower chest; its upper one is just above. */
 	private static @Nullable BlockPos chest;
 	private static boolean noEmptyLeft;
+
+	/** What the player already had: never given away. */
+	private static final Set<Item> OWN_ITEMS = new HashSet<>();
+	private static @Nullable BlockPos giftBox;
+	private static boolean giftBoxFull;
+	private static @Nullable BlockPos glassChest;
+	/** In the glass chest, or -1 before the first visit. */
+	private static int storedGlass;
+	private static int glassRoom;
+	private static boolean takingGlass;
+	/** Ticks left as a Hero of the Village. */
+	private static int heroTime;
 
 	private static int storedBlocks;
 	private static int storedShulkers;
@@ -221,6 +244,8 @@ public final class AutoTrade {
 			stop(client, "closed");
 		} else {
 			keyReleased |= !keyHeld;
+			MobEffectInstance hero = player.getEffect(MobEffects.HERO_OF_THE_VILLAGE);
+			heroTime = hero == null ? 0 : hero.isInfiniteDuration() ? Integer.MAX_VALUE : hero.getDuration();
 			time++;
 
 			if (delay > 0) {
@@ -233,9 +258,21 @@ public final class AutoTrade {
 
 	private static boolean usesMenu() {
 		return switch (step) {
-			case SELL, BUY, CRAFT, STORE, TAKE_EMPTY, DEPOSIT -> true;
+			case SELL, BUY, CRAFT, STORE, GIFTS, GLASS, TAKE_EMPTY, DEPOSIT -> true;
 			default -> false;
 		};
+	}
+
+	private static boolean boosted() {
+		return heroTime > 0;
+	}
+
+	private static int clickDelay() {
+		return boosted() ? 1 : CLICK_DELAY;
+	}
+
+	private static int readDelay() {
+		return boosted() ? 3 : READ_DELAY;
 	}
 
 	private static void begin(Minecraft client, LocalPlayer player) {
@@ -261,6 +298,17 @@ public final class AutoTrade {
 		noEmptyLeft = false;
 		storedBlocks = 0;
 		storedShulkers = 0;
+		heroTime = 0;
+		giftBoxFull = false;
+		storedGlass = -1;
+		glassRoom = 0;
+		OWN_ITEMS.clear();
+
+		for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+			OWN_ITEMS.add(stack.getItem());
+		}
+
+		findStorage();
 		go(Step.PLAN, 0);
 
 		// Better now than after an hour of trading.
@@ -289,6 +337,8 @@ public final class AutoTrade {
 			case BUY -> buy(client, player);
 			case CRAFT -> craft(client, player);
 			case STORE -> store(client, player);
+			case GIFTS -> storeGifts(client, player);
+			case GLASS -> moveGlass(client, player);
 			case BREAK -> breakShulker(client, player);
 			case PICK_UP -> pickUp(client, player);
 			case TAKE_EMPTY -> takeEmpty(client, player);
@@ -305,10 +355,18 @@ public final class AutoTrade {
 
 		if (panePrice == 0 || count(player, Items.GLASS_PANE) >= panePrice) {
 			go(Step.SELL, 0);
+		} else if (boosted() && glassChest != null && (storedGlass < 0 || glassRoom > 0 && count(player, Items.GLASS) >= TRIP_GLASS + STACK)) {
+			takingGlass = false;
+			go(Step.GLASS, 0);
 		} else if (count(player, Items.GLASS) >= GLASS_PER_CRAFT || needsEmeralds(player)) {
 			go(Step.CRAFT, 0);
-		} else if (blocks >= MIN_DEPOSIT) {
+		} else if (blocks >= MIN_DEPOSIT && (!boosted() || amountToSpend(player, emeralds) < CAPITAL)) {
 			go(Step.STORE, 0);
+		} else if (giftBox != null && !giftBoxFull && slotsWith(player, AutoTrade::isGift) > 2) {
+			go(Step.GIFTS, 0);
+		} else if (boosted() && glassChest != null && storedGlass >= STACK && (heroTime < LAST_TRIPS || emeralds < STACK)) {
+			takingGlass = true;
+			go(Step.GLASS, 0);
 		} else if (emeralds < STACK) {
 			stop(client, "emeralds");
 		} else if (lossy && losses >= MAX_LOSSES) {
@@ -343,7 +401,7 @@ public final class AutoTrade {
 
 		if (panes < panePrice) {
 			player.closeContainer();
-			go(Step.PLAN, READ_DELAY);
+			go(Step.PLAN, readDelay());
 		} else {
 			trade(client, player, menu, index, panes);
 		}
@@ -390,11 +448,13 @@ public final class AutoTrade {
 				stop(client, "full");
 				return;
 			}
+
+			toSpend += extraToSpend(player, emeralds);
 		}
 
 		if (emeraldsBefore - emeralds >= toSpend || emeralds < offer.getCostA().getCount()) {
 			player.closeContainer();
-			go(Step.PLAN, READ_DELAY);
+			go(Step.PLAN, readDelay());
 		} else {
 			trade(client, player, menu, index, emeralds);
 		}
@@ -405,25 +465,26 @@ public final class AutoTrade {
 		int free = 0;
 		int emeraldSlots = 0;
 		int paneSlots = 0;
-		boolean blockSlot = false;
+		int blockSlots = 0;
 
 		for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
 			free += stack.isEmpty() ? 1 : 0;
 			emeraldSlots += isPlain(stack, Items.EMERALD) ? 1 : 0;
 			paneSlots += isPlain(stack, Items.GLASS_PANE) ? 1 : 0;
-			blockSlot |= isPlain(stack, Items.EMERALD_BLOCK);
+			blockSlots += isPlain(stack, Items.EMERALD_BLOCK) ? 1 : 0;
 		}
 
 		int glass = count(player, Items.GLASS);
 		int panes = count(player, Items.GLASS_PANE);
+		int blocks = count(player, Items.EMERALD_BLOCK);
 		int most = gain > 1 ? CAPITAL : STACK;
 
 		for (int amount = Math.min(most, emeralds / STACK * STACK); amount > 0; amount -= STACK) {
 			int after = panes + (int) ((glass + amount * glassPerEmerald) / GLASS_PER_CRAFT) * PANES_PER_CRAFT;
 			int needed = Mth.positiveCeilDiv(after, STACK) - paneSlots;
 
-			// Without any partial stack, what is left in the villager's slot would have nowhere to go.
-			if (after % STACK == 0) {
+			// Without any partial stack, what is left in the villager's slot would have nowhere to go. Nothing is left when whole stacks are sold.
+			if (after % STACK == 0 && (panePrice == 0 || STACK % panePrice != 0)) {
 				needed++;
 			}
 
@@ -431,9 +492,9 @@ public final class AutoTrade {
 			boolean toBlocks = gain > 1 && (amount == CAPITAL || left >= STACK);
 			int slotsLeft = Mth.positiveCeilDiv(left, STACK);
 
-			// What is left becomes blocks before the panes are made: a stack of blocks and a few emeralds.
+			// What is left becomes blocks before the panes are made: only a few emeralds stay.
 			if (toBlocks && left >= RESERVE + BLOCK) {
-				slotsLeft = Math.min(slotsLeft, 1 + (blockSlot ? 0 : 1));
+				slotsLeft = 1 + Mth.positiveCeilDiv(blocks + left / BLOCK, STACK) - blockSlots;
 			}
 
 			if (needed <= free + emeraldSlots - slotsLeft) {
@@ -443,6 +504,18 @@ public final class AutoTrade {
 		}
 
 		return 0;
+	}
+
+	/** Glass for the chest, with the emeralds that are not needed now. Each stack of them becomes four of glass. */
+	private static int extraToSpend(LocalPlayer player, int emeralds) {
+		if (!boosted() || heroTime < 2 * LAST_TRIPS || glassChest == null || toSpend < CAPITAL || gain <= 1) {
+			return 0;
+		}
+
+		int glassStacks = Mth.ceil(glassPerEmerald);
+		int stacks = Math.min((emeralds - toSpend) / STACK, glassRoom / (glassStacks * STACK));
+		int room = (freeSlots(player) - 1) / Math.max(1, glassStacks - 1) - toSpend / STACK;
+		return Math.max(0, Math.min(stacks, room)) * STACK;
 	}
 
 	/** One shift-click uses the whole stack given to the villager. */
@@ -466,7 +539,7 @@ public final class AutoTrade {
 		menu.tryMoveItems(index);
 		player.connection.send(new ServerboundSelectTradePacket(index));
 		client.gameMode.handleInventoryMouseClick(menu.containerId, 2, 0, ClickType.QUICK_MOVE, player);
-		delay = CLICK_DELAY;
+		delay = boosted() ? 0 : CLICK_DELAY;
 	}
 
 	/** What is in the villager's slots still belongs to the player. */
@@ -669,8 +742,19 @@ public final class AutoTrade {
 			return;
 		}
 
+		int crafts = Math.min(STACK, glass / GLASS_PER_CRAFT);
+		int room = crafts * GLASS_PER_CRAFT / STACK * STACK;
+
+		for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+			room += stack.isEmpty() ? STACK : isPlain(stack, Items.GLASS_PANE) ? STACK - stack.getCount() : 0;
+		}
+
+		boolean fits = room >= crafts * PANES_PER_CRAFT;
+		boolean sellFirst = panePrice > 0 && count(player, Items.GLASS_PANE) >= panePrice;
+
 		// The emeralds of this trip are already spent: these are the profit. Unless the server refused some of the trades.
-		if (surplus && emeralds <= emeraldsBefore - toSpend && emeralds >= RESERVE + BLOCK) {
+		// As blocks, they also leave room for the panes.
+		if ((surplus && emeralds <= emeraldsBefore - toSpend || !fits && !sellFirst) && emeralds >= RESERVE + BLOCK) {
 			crafted = Items.EMERALD_BLOCK;
 			fillsLeft = Math.min(STACK, (emeralds - RESERVE) / BLOCK);
 
@@ -681,16 +765,9 @@ public final class AutoTrade {
 			return;
 		} else {
 			surplus = false;
-			int crafts = Math.min(STACK, glass / GLASS_PER_CRAFT);
-			int room = crafts * GLASS_PER_CRAFT / STACK * STACK;
-
-			for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
-				room += stack.isEmpty() ? STACK : isPlain(stack, Items.GLASS_PANE) ? STACK - stack.getCount() : 0;
-			}
-
 			// The game would throw the rest on the ground.
-			if (room < crafts * PANES_PER_CRAFT) {
-				if (panePrice > 0 && count(player, Items.GLASS_PANE) >= panePrice) {
+			if (!fits) {
+				if (sellFirst) {
 					player.closeContainer();
 					go(Step.SELL, CLICK_DELAY);
 				} else {
@@ -732,7 +809,7 @@ public final class AutoTrade {
 
 		craft = phase;
 		time = 0;
-		delay = CLICK_DELAY;
+		delay = clickDelay();
 	}
 
 	private static boolean canCraft(Minecraft client, LocalPlayer player) {
@@ -785,7 +862,7 @@ public final class AutoTrade {
 			}
 		}
 
-		if (!openBlock(client, player, shulker, AbstractContainerMenu.class, "shulker") || sinceOpen < READ_DELAY) {
+		if (!openBlock(client, player, shulker, AbstractContainerMenu.class, "shulker") || sinceOpen < readDelay()) {
 			return;
 		}
 
@@ -831,7 +908,7 @@ public final class AutoTrade {
 		// A moment for the server to disagree.
 		if (lastCount != stored) {
 			lastCount = stored;
-			delay = READ_DELAY;
+			delay = readDelay();
 			return;
 		}
 
@@ -842,8 +919,160 @@ public final class AutoTrade {
 			shulkerFacing = level.getBlockState(shulker).getValue(ShulkerBoxBlock.FACING);
 			go(Step.BREAK, READ_DELAY);
 		} else {
-			go(Step.PLAN, CLICK_DELAY);
+			go(giftBox != null && !giftBoxFull && slotsWith(player, AutoTrade::isGift) > 0 ? Step.GIFTS : Step.PLAN, clickDelay());
 		}
+	}
+
+	private static void storeGifts(Minecraft client, LocalPlayer player) {
+		if (!opened && (giftBox == null || !isShulker(giftBox))) {
+			giftBox = null;
+			go(Step.PLAN, 0);
+			return;
+		}
+
+		if (!openBlock(client, player, giftBox, AbstractContainerMenu.class, "shulker") || sinceOpen < readDelay()) {
+			return;
+		}
+
+		Slot gift = find(player.containerMenu, player, true, AutoTrade::isGift);
+		int gifts = countItems(player, AutoTrade::isGift);
+
+		if (gift != null && gifts != lastCount) {
+			lastCount = gifts;
+			click(client, player, gift);
+			delay = CLICK_DELAY;
+			return;
+		}
+
+		// The last click changed nothing: no room. They stay in the inventory.
+		giftBoxFull = gift != null;
+		player.closeContainer();
+		go(Step.PLAN, clickDelay());
+	}
+
+	/** Puts away what this trip does not use, or takes what one needs. The first visit also tells what is there. */
+	private static void moveGlass(Minecraft client, LocalPlayer player) {
+		if (!opened && (glassChest == null || !isOpenChest(glassChest))) {
+			glassChest = null;
+			go(Step.PLAN, 0);
+			return;
+		}
+
+		if (!openBlock(client, player, glassChest, AbstractContainerMenu.class, "chest") || sinceOpen < readDelay()) {
+			return;
+		}
+
+		AbstractContainerMenu menu = player.containerMenu;
+		storedGlass = 0;
+		glassRoom = 0;
+
+		for (Slot slot : menu.slots) {
+			if (slot.container == player.getInventory()) {
+				continue;
+			}
+
+			if (isPlain(slot.getItem(), Items.GLASS)) {
+				storedGlass += slot.getItem().getCount();
+			} else if (!slot.hasItem()) {
+				glassRoom += STACK;
+			} else {
+				note("  something else in the glass chest: " + slot.getItem().getItem());
+				glassChest = null;
+				player.closeContainer();
+				go(Step.PLAN, clickDelay());
+				return;
+			}
+		}
+
+		int glass = count(player, Items.GLASS);
+		Slot next = null;
+
+		if (glass != lastCount && time < 3 * TIMEOUT) {
+			if (!takingGlass) {
+				next = glassRoom == 0 ? null : find(menu, player, true, stack -> isPlain(stack, Items.GLASS) && glass - stack.getCount() >= TRIP_GLASS);
+			} else if (glass < glassThatFits(player)) {
+				next = find(menu, player, false, stack -> isPlain(stack, Items.GLASS));
+			}
+		}
+
+		if (next != null) {
+			lastCount = glass;
+			click(client, player, next);
+			delay = clickDelay();
+			return;
+		}
+
+		if (takingGlass) {
+			if (glass < STACK) {
+				// Nothing came out: as if it were empty.
+				storedGlass = 0;
+			}
+
+			// The emeralds left become blocks, as after a visit to the librarian.
+			emeraldsBefore = count(player, Items.EMERALD);
+			toSpend = 0;
+			surplus = true;
+		} else if (glass >= TRIP_GLASS + STACK) {
+			// Full, or the server refuses: no more glass for it.
+			glassRoom = 0;
+		}
+
+		player.closeContainer();
+		go(Step.PLAN, readDelay());
+	}
+
+	/** As many stacks as can become panes at once. */
+	private static int glassThatFits(LocalPlayer player) {
+		int emeralds = count(player, Items.EMERALD);
+		int others = slotsWith(player, stack -> !stack.isEmpty() && !isPlain(stack, Items.EMERALD) && !isPlain(stack, Items.EMERALD_BLOCK)
+				&& !isPlain(stack, Items.GLASS));
+		int room = player.getInventory().getNonEquipmentItems().size() - others - 2
+				- Mth.positiveCeilDiv(count(player, Items.EMERALD_BLOCK) + emeralds / BLOCK, STACK);
+		return Mth.clamp(room * STACK / PANES_PER_CRAFT * GLASS_PER_CRAFT / STACK * STACK, 0, TRIP_GLASS);
+	}
+
+	/** From the place where it was started, looking at them: blocks on the right, gifts on the left, then the glass. */
+	private static void findStorage() {
+		giftBox = null;
+		glassChest = null;
+
+		for (BlockPos pos : around(SHULKER_RADIUS, 3, AutoTrade::isShulker)) {
+			for (Direction left : Direction.Plane.HORIZONTAL) {
+				Vec3 view = Vec3.atCenterOf(pos).subtract(home);
+				// Left of a view to the south is east.
+				double side = left.getStepX() * view.z - left.getStepZ() * view.x;
+
+				if (side <= Math.abs(left.getStepX() * view.x + left.getStepZ() * view.z) || !isShulker(pos.relative(left.getOpposite()))
+						|| isShulker(pos.relative(left))) {
+					continue;
+				}
+
+				giftBox = pos;
+				glassChest = around(CHEST_RADIUS, 4, chest -> isGlassChest(chest, pos, left)).stream()
+						.min(Comparator.comparingDouble(chest -> chest.distSqr(pos))).orElse(null);
+				return;
+			}
+		}
+	}
+
+	private static boolean isGlassChest(BlockPos chest, BlockPos box, Direction left) {
+		int dx = chest.getX() - box.getX();
+		int dz = chest.getZ() - box.getZ();
+		int along = dx * left.getStepX() + dz * left.getStepZ();
+		int across = Math.abs(dx * left.getStepZ()) + Math.abs(dz * left.getStepX());
+		// Two double chests one above the other are for the shulker boxes.
+		return along > 0 && along <= CHEST_DISTANCE && across <= 2 && Math.abs(chest.getY() - box.getY()) <= 1 && isOpenChest(chest)
+				&& !(isDoubleChest(chest) && (isDoubleChest(chest.above()) || isDoubleChest(chest.below())));
+	}
+
+	private static boolean isOpenChest(BlockPos pos) {
+		return level.getBlockState(pos).getBlock() instanceof ChestBlock && !ChestBlock.isChestBlockedAt(level, pos);
+	}
+
+	/** Given by a villager, or not there at the beginning. */
+	private static boolean isGift(ItemStack stack) {
+		return !stack.isEmpty() && !isShulker(stack) && !stack.is(Items.EMERALD) && !stack.is(Items.EMERALD_BLOCK) && !stack.is(Items.GLASS)
+				&& !stack.is(Items.GLASS_PANE) && (!OWN_ITEMS.contains(stack.getItem()) || GIFTS.contains(stack.getItem()) && stack.getComponentsPatch().isEmpty());
 	}
 
 	private static void breakShulker(Minecraft client, LocalPlayer player) {
@@ -900,10 +1129,13 @@ public final class AutoTrade {
 		Entity item = client.level.getEntitiesOfClass(ItemEntity.class, new AABB(shulker).inflate(5), found -> isFullShulker(found.getItem())).stream()
 				.min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
 
-		if (item != null && time > 10) {
-			walk(client, player, Math.hypot(player.getX() - item.getX(), player.getZ() - item.getZ()) < 1.2,
-					cell -> Math.hypot(cell.getX() + 0.5 - item.getX(), cell.getZ() + 0.5 - item.getZ()) < 0.9 && Math.abs(cell.getY() - item.getY()) < 1.3,
-					"item");
+		// Not with the time of this step: walking sets it back to zero. First it must have landed.
+		if (item != null && (!path.isEmpty() || item.tickCount > 10)) {
+			double x = item.getX();
+			double z = item.getZ();
+			walk(client, player, Math.max(Math.abs(player.getX() - x), Math.abs(player.getZ() - z)) < 1.25,
+					cell -> Math.max(Math.abs(cell.getX() + 0.5 - x), Math.abs(cell.getZ() + 0.5 - z)) < 1.05 && item.getY() > cell.getY() - 0.4
+							&& item.getY() < cell.getY() + 2, "item");
 		}
 	}
 
@@ -1011,7 +1243,13 @@ public final class AutoTrade {
 			return;
 		}
 
-		if (!walkToBlock(client, player, shulker, "place") || sinceOpen++ % 20 != 0) {
+		// It may have fallen right there: a block cannot be placed on the player.
+		AABB box = new AABB(shulker);
+		double range = player.blockInteractionRange();
+		boolean there = player.isWithinBlockInteractionRange(shulker, -0.2) && !player.getBoundingBox().intersects(box);
+
+		if (!walk(client, player, there, cell -> !cell.equals(shulker) && !cell.above().equals(shulker) && canReach(player, cell, box, range), "place")
+				|| sinceOpen++ % 20 != 0) {
 			return;
 		}
 
@@ -1053,7 +1291,7 @@ public final class AutoTrade {
 	}
 
 	private static List<BlockPos> shulkers(LocalPlayer player) {
-		return around(SHULKER_RADIUS, 3, pos -> isShulker(pos) && !FOREIGN.contains(pos));
+		return around(SHULKER_RADIUS, 3, pos -> isShulker(pos) && !FOREIGN.contains(pos) && !pos.equals(giftBox));
 	}
 
 	private static @Nullable BlockPos reachableChest(LocalPlayer player) {
@@ -1125,7 +1363,7 @@ public final class AutoTrade {
 				opened = true;
 				sinceOpen = 0;
 				time = 0;
-				delay = CLICK_DELAY;
+				delay = clickDelay();
 				return false;
 			}
 
@@ -1353,13 +1591,17 @@ public final class AutoTrade {
 	}
 
 	private static int freeSlots(LocalPlayer player) {
-		int free = 0;
+		return slotsWith(player, ItemStack::isEmpty);
+	}
+
+	private static int slotsWith(LocalPlayer player, Predicate<ItemStack> filter) {
+		int slots = 0;
 
 		for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
-			free += stack.isEmpty() ? 1 : 0;
+			slots += filter.test(stack) ? 1 : 0;
 		}
 
-		return free;
+		return slots;
 	}
 
 	// Beginning and end
@@ -1398,7 +1640,7 @@ public final class AutoTrade {
 
 	private static void stop(Minecraft client, String reason) {
 		note("stopped at " + step + ", " + craft + ": " + reason + ", shulker boxes around: " + shulkers(client.player).size() + ", other content: "
-				+ FOREIGN.size());
+				+ FOREIGN.size() + ", gifts: " + giftBox + ", glass: " + glassChest + " " + storedGlass + ", hero: " + heroTime);
 		LOGGER.info("Auto emeralds\n{}", String.join("\n", HISTORY));
 		HISTORY.clear();
 		end(client, Component.translatable("toast.umbra.trade." + reason), 0xFFFF5555);
