@@ -131,6 +131,7 @@ final class AutoAlchemy {
 	private static void begin(Minecraft client, LocalPlayer player) {
 		// Both would fight over the hand and the menus.
 		Feature.AUTO_FARM.change(false);
+		Feature.AUTO_TRADE.change(false);
 		owner = player;
 		level = client.level;
 		home = player.position();

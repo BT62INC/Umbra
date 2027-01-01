@@ -26,6 +26,7 @@ public final class UmbraClient implements ClientModInitializer {
 
 	public static final KeyMapping AUTO_FARM = new KeyMapping("key.umbra.auto_farm", InputConstants.Type.KEYSYM, InputConstants.KEY_N, MENU.getCategory());
 	public static final KeyMapping AUTO_ALCHEMY = new KeyMapping("key.umbra.auto_alchemy", InputConstants.Type.KEYSYM, InputConstants.KEY_U, MENU.getCategory());
+	public static final KeyMapping AUTO_TRADE = new KeyMapping("key.umbra.auto_trade", InputConstants.Type.KEYSYM, InputConstants.KEY_I, MENU.getCategory());
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -38,6 +39,7 @@ public final class UmbraClient implements ClientModInitializer {
 		KeyBindingHelper.registerKeyBinding(FAVORITES);
 		KeyBindingHelper.registerKeyBinding(AUTO_FARM);
 		KeyBindingHelper.registerKeyBinding(AUTO_ALCHEMY);
+		KeyBindingHelper.registerKeyBinding(AUTO_TRADE);
 
 		HighlightTracker tracker = HighlightTracker.INSTANCE;
 		ClientChunkEvents.CHUNK_LOAD.register(tracker::onChunkLoad);
@@ -79,6 +81,12 @@ public final class UmbraClient implements ClientModInitializer {
 				}
 			}
 
+			while (AUTO_TRADE.consumeClick()) {
+				if (client.player != null && client.screen == null) {
+					Feature.AUTO_TRADE.toggle();
+				}
+			}
+
 			UpdateChecker.tick(client);
 			Freecam.tick(client);
 			SeenMenus.tick(client);
@@ -86,6 +94,7 @@ public final class UmbraClient implements ClientModInitializer {
 			AutoVault.tick(client);
 			AutoFarm.tick(client);
 			AutoAlchemy.tick(client);
+			AutoTrade.tick(client);
 			Inspector.tick(client);
 			EntityHighlights.tick(client);
 			ItemSearch.tick(client);

@@ -68,7 +68,9 @@ public enum Feature {
 	/** See {@link AutoFarm}. */
 	AUTO_FARM("auto_farm", () -> Items.ENDER_PEARL),
 	/** See {@link AutoAlchemy}. */
-	AUTO_ALCHEMY("auto_alchemy", () -> Items.BREWING_STAND);
+	AUTO_ALCHEMY("auto_alchemy", () -> Items.BREWING_STAND),
+	/** See {@link AutoTrade}. */
+	AUTO_TRADE("auto_trade", () -> Items.EMERALD_BLOCK);
 
 	private static final EnumSet<Feature> DEFAULTS = EnumSet.of(NAMES, AUTO_OPEN, SHULKER_INFO, ENDER_CHEST_INFO, BLOCK_SEARCH);
 	private static final EnumSet<Feature> ENABLED = EnumSet.copyOf(DEFAULTS);
@@ -136,7 +138,7 @@ public enum Feature {
 
 	/** About one moment: these do not come back with the game. */
 	boolean isSaved() {
-		return this != FREECAM && this != AUTO_FARM && this != AUTO_ALCHEMY;
+		return this != FREECAM && this != AUTO_FARM && this != AUTO_ALCHEMY && this != AUTO_TRADE;
 	}
 
 	/** Without any effect until {@link #applyLoaded()}. */

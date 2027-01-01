@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.client.Minecraft;
 
+import umbra.client.AutoTrade;
 import umbra.client.Freecam;
 
 /** In freecam, clicks would act on whatever the motionless player is facing: ignore them. */
@@ -24,6 +25,13 @@ public abstract class MinecraftMixin {
 	@ModifyVariable(method = "continueAttack", at = @At("HEAD"), argsOnly = true)
 	private boolean umbra$noMining(boolean attacking) {
 		return attacking && !Freecam.active();
+	}
+
+	@Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
+	private void umbra$keepMining(boolean attacking, CallbackInfo ci) {
+		if (AutoTrade.isBreaking()) {
+			ci.cancel();
+		}
 	}
 
 	@Inject(method = {"startUseItem", "pickBlock"}, at = @At("HEAD"), cancellable = true)

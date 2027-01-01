@@ -17,6 +17,7 @@ Mod Fabric côté client pour Minecraft 1.21.11 : un menu rond pour voir les gro
 | **K** (maintenir) | un menu rond avec seulement tes favoris |
 | **N** | allume ou éteint « Auto endermen » |
 | **U** | allume ou éteint « Auto alchimie » |
+| **I** | allume ou éteint « Auto émeraudes » |
 
 Pour choisir tes favoris (10 au maximum) : dans le Panneau complet, onglet Options, clic droit sur une option. Une étoile apparaît dessus.
 
@@ -28,7 +29,7 @@ Sous le menu rond, deux boutons :
 - **Panneau complet** : ouvre la deuxième interface, qui reste ouverte sans tenir la touche (Échap pour fermer). Onze onglets, décrits plus bas : options, recherche, blocs, bases, blocs X-Ray, mobs suivis, items au sol, amis, couleurs, distances et langue.
 - **Tout réinitialiser** : remet tout comme à l'installation : options, blocs cherchés, blocs X-Ray, filtres, amis, favoris, couleurs, distances et langue (pas la liste des bases). Il faut cliquer deux fois.
 
-Tes choix sont gardés d'une partie à l'autre, dans `config/umbra.json` (sauf Freecam, Auto endermen, Auto alchimie et la recherche en cours).
+Tes choix sont gardés d'une partie à l'autre, dans `config/umbra.json` (sauf Freecam, Auto endermen, Auto alchimie, Auto émeraudes et la recherche en cours).
 
 ## Toutes les options, et où elles sont
 
@@ -122,6 +123,7 @@ En solo, « Coffres & co » et « Villageois » marchent de loin et sont toujour
 | **Fil d'Ariane** | une ligne montre le chemin parcouru depuis que l'option est allumée. Effacée si tu l'éteins ou changes de dimension |
 | **Auto endermen** | pour une farm à endermen : tape ceux que tu vises, mange, vend les perles avec `/sell` quand l'inventaire est plein et jette les têtes d'enderman derrière toi. Il lui faut un serveur où `/sell` ouvre un menu de vente. [Tout est expliqué dans le wiki](https://github.com/BT62INC/Umbra/wiki/Divers#auto-endermen) |
 | **Auto alchimie** | pour monter une compétence d'alchimie : achète des Splash Potion of Fire Resistance avec `/shop` et les lance là où tu regardes, jusqu'à dépenser le budget. Il lui faut un serveur avec le bon menu `/shop`. [Tout est expliqué dans le wiki](https://github.com/BT62INC/Umbra/wiki/Divers#auto-alchimie) |
+| **Auto émeraudes** | commerce en boucle avec un bibliothécaire et un cartographe (verre, vitres, émeraudes), met les blocs d'émeraude dans les shulkers posées, et échange les pleines contre des vides dans deux doubles coffres. [Tout est expliqué dans le wiki](https://github.com/BT62INC/Umbra/wiki/Divers#auto-émeraudes) |
 
 ### Base finder
 
@@ -162,7 +164,7 @@ En solo, la recherche lit tous les stockages et villageois chargés autour de to
 
 | Quoi | Où |
 | --- | --- |
-| **Changer les touches H, J, K, N et U** | Options > Contrôles > Assignation des touches > Umbra |
+| **Changer les touches H, J, K, N, U et I** | Options > Contrôles > Assignation des touches > Umbra |
 | **Mise à jour** | automatique : au lancement, Umbra demande à GitHub s'il existe une version plus récente et te prévient en jeu avec un lien. Rien n'est téléchargé tout seul |
 
 ## Installer

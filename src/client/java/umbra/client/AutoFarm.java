@@ -124,6 +124,7 @@ public final class AutoFarm {
 
 	private static void begin(Minecraft client, LocalPlayer player) {
 		Feature.AUTO_ALCHEMY.change(false);
+		Feature.AUTO_TRADE.change(false);
 		owner = player;
 		level = client.level;
 		home = player.position();
@@ -367,16 +368,16 @@ public final class AutoFarm {
 
 	/** The keys to press instead of the player's, or null. Always sneaking, so as not to fall off an edge. */
 	public static @Nullable Input walkInput() {
-		if (target == null || owner == null) {
-			return null;
-		}
+		return target == null || owner == null ? null : keysTowards(owner, target, true);
+	}
 
-		double x = target.x - owner.getX();
-		double z = target.z - owner.getZ();
-		double angle = Math.toRadians(owner.getYRot());
+	static Input keysTowards(LocalPlayer player, Vec3 to, boolean sneak) {
+		double x = to.x - player.getX();
+		double z = to.z - player.getZ();
+		double angle = Math.toRadians(player.getYRot());
 		double forward = -x * Math.sin(angle) + z * Math.cos(angle);
 		double left = x * Math.cos(angle) + z * Math.sin(angle);
-		return new Input(forward > 0.1, forward < -0.1, left > 0.1, left < -0.1, false, true, false);
+		return new Input(forward > 0.1, forward < -0.1, left > 0.1, left < -0.1, false, sneak, false);
 	}
 
 	/** Same convention as the game: left, then forward. */

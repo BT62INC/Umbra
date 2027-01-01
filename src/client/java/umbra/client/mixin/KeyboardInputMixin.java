@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec2;
 
 import umbra.client.AutoFarm;
+import umbra.client.AutoTrade;
 import umbra.client.Freecam;
 
 @Mixin(KeyboardInput.class)
@@ -25,6 +26,10 @@ public abstract class KeyboardInputMixin extends ClientInput {
 		}
 
 		Input walk = AutoFarm.walkInput();
+
+		if (walk == null) {
+			walk = AutoTrade.walkInput();
+		}
 
 		if (walk != null) {
 			keyPresses = walk;
